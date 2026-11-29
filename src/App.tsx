@@ -17,7 +17,7 @@ const movieGenres: Genre[] = [{id:28,name:"Action"},{id:12,name:"Adventure"},{id
 const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Animation"},{id:35,name:"Comedy"},{id:80,name:"Crime"},{id:99,name:"Documentary"},{id:18,name:"Drama"},{id:10751,name:"Family"},{id:9648,name:"Mystery"},{id:10765,name:"Sci-Fi & Fantasy"},{id:10764,name:"Reality"}];
 const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
 const defaultSaved: TmdbTitle[] = [];
-const readSaved = () => { try { return JSON.parse(localStorage.getItem("paradox-saved") || "[]") as TmdbTitle[]; } catch { return defaultSaved; } };
+const readSaved = (): TmdbTitle[] => { try { const parsed = JSON.parse(localStorage.getItem("paradox-saved") || "[]"); return Array.isArray(parsed) ? parsed.filter((item): item is TmdbTitle => item && typeof item.id === "number" && (typeof item.title === "string" || typeof item.name === "string")) : defaultSaved; } catch { return defaultSaved; } };
 
 function App() {
   const [page, setPage] = useState<Page>("home");
@@ -69,7 +69,7 @@ function App() {
         const type: MediaType = media === "tv" ? "tv" : "movie";
         const chosen = mood?.genres.join("|");
         data = await tmdb.discover(type, {
-          page: nextPage, sort_by: sort, with_genres: mood && mode === "mood" ? chosen : genre === "all" ? undefined : genre,
+          page: nextPage, sort_by: type === "tv" ? sort.replace("primary_release_date", "first_air_date") : sort, with_genres: mood && mode === "mood" ? chosen : genre === "all" ? undefined : genre,
           primary_release_year: type === "movie" ? year || undefined : undefined,
           first_air_date_year: type === "tv" ? year || undefined : undefined,
           with_original_language: language || undefined, vote_average_gte: rating !== "0" ? rating : undefined,
