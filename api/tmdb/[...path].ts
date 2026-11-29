@@ -8,8 +8,9 @@ const num = (value: unknown, min: number, max: number) => { const n = Number(val
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-  const token = process.env.TMDB_API_READ_ACCESS_TOKEN || process.env.TMDB_ACCESS_TOKEN;
-  if (!token) return res.status(503).json({ error: "TMDB is not configured yet. Add TMDB_API_READ_ACCESS_TOKEN in Vercel project environment variables." });
+  const readToken = process.env.TMDB_API_READ_ACCESS_TOKEN || process.env.TMDB_ACCESS_TOKEN;
+  const apiKey = process.env.TMDB_API_KEY || process.env.TMDB_V3_API_KEY;
+  if (!readToken && !apiKey) return res.status(503).json({ error: "TMDB is not configured. Add TMDB_API_READ_ACCESS_TOKEN (v4 Read Access Token) or TMDB_API_KEY (v3 API Key) in Vercel." });
 
   const pathname = new URL(req.url || "/", "https://app.local").pathname.replace(/^\/api\/tmdb\/?/, "").split("/").filter(Boolean);
   const action = pathname[0] || "";
@@ -60,9 +61,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const response = await fetch(`${BASE}${endpoint}?${params.toString()}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } });
+    const requestUrl = new URL(`${BASE}${endpoint}`);
+    params.forEach((value, key) => requestUrl.searchParams.set(key, value));
+    let response: Response;
+    if (readToken) {
+      response = await fetch(requestUrl, { headers: { Authorization: `Bearer ${readToken}`, Accept: "application/json" } });
+      // Some setups paste the v3 API key into the v4-token variable. Retry that value as a v3 key.
+      if (response.status === 401 && !apiKey) {
+        const fallbackUrl = new URL(requestUrl);
+        fallbackUrl.searchParams.set("api_key", readToken);
+        response = await fetch(fallbackUrl, { headers: { Accept: "application/json" } });
+      }
+    } else {
+      requestUrl.searchParams.set("api_key", apiKey!);
+      response = await fetch(requestUrl, { headers: { Accept: "application/json" } });
+    }
     const data = await response.json();
-    if (!response.ok) return res.status(response.status >= 500 ? 502 : response.status).json({ error: data?.status_message || "TMDB request failed" });
+    if (!response.ok) return res.status(response.status >= 500 ? 502 : response.status).json({ error: data?.status_message || "TMDB request failed", tmdbStatusCode: data?.status_code, httpStatus: response.status });
     return res.status(200).json(data);
   } catch {
     return res.status(502).json({ error: "Unable to reach TMDB right now" });
