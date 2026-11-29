@@ -85,7 +85,7 @@ function App() {
       const message = e instanceof Error ? e.message : "Unable to load recommendations";
       setError(message);
       setTmdbReady(message.includes("TMDB is not configured") ? false : tmdbReady);
-      const local = demoTitles.filter(item => media === "all" || titleType(item) === media);
+      const local = demoTitles.filter(item => media === "all" || titleType(item) === media).filter(item => mode !== "search" || titleName(item).toLowerCase().includes(query.toLowerCase()) || (item.overview || "").toLowerCase().includes(query.toLowerCase())).filter(item => !mood || (item.genre_ids || []).some(id => mood.genres.includes(id)));
       setResults(local);
       setTotalPages(1); setPageNum(1);
     } finally { setLoading(false); }
