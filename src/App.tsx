@@ -16,8 +16,8 @@ const moods: Mood[] = [
 const movieGenres: Genre[] = [{id:28,name:"Action"},{id:12,name:"Adventure"},{id:16,name:"Animation"},{id:35,name:"Comedy"},{id:80,name:"Crime"},{id:99,name:"Documentary"},{id:18,name:"Drama"},{id:14,name:"Fantasy"},{id:27,name:"Horror"},{id:9648,name:"Mystery"},{id:10749,name:"Romance"},{id:878,name:"Sci-Fi"},{id:53,name:"Thriller"}];
 const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Animation"},{id:35,name:"Comedy"},{id:80,name:"Crime"},{id:99,name:"Documentary"},{id:18,name:"Drama"},{id:10751,name:"Family"},{id:9648,name:"Mystery"},{id:10765,name:"Sci-Fi & Fantasy"},{id:10764,name:"Reality"}];
 const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
-const defaultSaved: number[] = [];
-const readSaved = () => { try { return JSON.parse(localStorage.getItem("paradox-saved") || "[]") as number[]; } catch { return defaultSaved; } };
+const defaultSaved: TmdbTitle[] = [];
+const readSaved = () => { try { return JSON.parse(localStorage.getItem("paradox-saved") || "[]") as TmdbTitle[]; } catch { return defaultSaved; } };
 const mediaLabel = (type: MediaType) => type === "movie" ? "Movies" : "TV shows";
 
 function App() {
@@ -65,13 +65,7 @@ function App() {
       let data;
       if (mode === "search" && query.trim()) {
         data = await tmdb.search(query.trim(), media === "all" ? "multi" : media, nextPage);
-      } else if (mode === "saved") {
-        const details = await Promise.all(saved.slice(0, 40).map(async id => {
-          const item = demoTitles.find(t => t.id === id);
-          if (item) return item;
-          try { return await tmdb.detail("movie", id); } catch { try { return await tmdb.detail("tv", id); } catch { return null; } }
-        }));
-        setResults(details.filter(Boolean) as TmdbTitle[]); setTotalPages(1); setPageNum(1); setLoading(false); return;
+      } else if (mode === "saved") { setResults(saved); setTotalPages(1); setPageNum(1); setLoading(false); return;
       } else if (mode === "discover" || mode === "mood") {
         const type: MediaType = media === "tv" ? "tv" : "movie";
         const chosen = mood?.genres.join("|");
@@ -114,7 +108,7 @@ function App() {
 
   const toggleSaved = (item: TmdbTitle) => {
     setSaved(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]);
-    notify(saved.includes(item.id) ? "Removed from watchlist" : "Saved to watchlist");
+    notify(saved.some(savedItem => savedItem.id === item.id) ? "Removed from watchlist" : "Saved to watchlist");
   };
   const openPage = (next: Page) => { setPage(next); if (next !== "mood") setMood(null); if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80); };
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
@@ -173,7 +167,7 @@ function App() {
 
     {loading ? <div className="loading-state"><LoaderCircle size={24}/><span>Finding something good…</span></div> :
       visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} style={{animationDelay:`${Math.min(index,8)*35}ms`}} onClick={()=>setSelected(item)}>
-        <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.includes(item.id)?"save-button saved":"save-button"} aria-label={saved.includes(item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.includes(item.id)?"currentColor":"none"}/></button></div>
+        <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
       </article>)}</div> :
       <div className="empty-state"><Film size={27}/><h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
@@ -188,7 +182,7 @@ function App() {
       <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
       <p className="detail-summary">{detail?.overview||selected.overview||"Open this title to explore more details."}</p>
       {detail?.runtime && <p className="detail-facts">{detail.runtime} min {detail.number_of_seasons? ` · ${detail.number_of_seasons} seasons`:""}</p>}
-      <div className="detail-actions"><button className="sheet-primary" onClick={()=>toggleSaved(selected)}><Bookmark size={16}/>{saved.includes(selected.id)?"Saved":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Heart size={16}/> Share</button></div>
+      <div className="detail-actions"><button className="sheet-primary" onClick={()=>toggleSaved(selected)}><Bookmark size={16}/>{saved.some(savedItem => savedItem.id === selected.id)?"Saved":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Heart size={16}/> Share</button></div>
       {detailLoading&&<div className="related-loading"><LoaderCircle size={15}/> Loading details…</div>}
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
