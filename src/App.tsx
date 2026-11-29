@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bookmark, ChevronRight, Clapperboard, Compass, Film, Search, Sparkles, Star, Tv, X } from "lucide-react";
+import { Bookmark, ChevronRight, Clapperboard, Compass, Film, Search, Sparkles, Star, X } from "lucide-react";
 
 type Title = { id: number; name: string; year: string; type: "Movie" | "Series"; genre: string; rating: string; image: string; mood: string; summary: string };
 
