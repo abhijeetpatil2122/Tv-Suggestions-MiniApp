@@ -30,7 +30,7 @@ function App() {
   const [rating, setRating] = useState("0");
   const [sort, setSort] = useState("popularity.desc");
   const [mood, setMood] = useState<Mood | null>(null);
-  const [saved, setSaved] = useState<number[]>(readSaved);
+  const [saved, setSaved] = useState<TmdbTitle[]>(readSaved);
   const [results, setResults] = useState<TmdbTitle[]>(demoTitles);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
