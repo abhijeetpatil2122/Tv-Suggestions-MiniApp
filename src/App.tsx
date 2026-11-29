@@ -18,7 +18,6 @@ const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Ani
 const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
 const defaultSaved: TmdbTitle[] = [];
 const readSaved = () => { try { return JSON.parse(localStorage.getItem("paradox-saved") || "[]") as TmdbTitle[]; } catch { return defaultSaved; } };
-const mediaLabel = (type: MediaType) => type === "movie" ? "Movies" : "TV shows";
 
 function App() {
   const [page, setPage] = useState<Page>("home");
@@ -107,8 +106,9 @@ function App() {
   }, [selected]);
 
   const toggleSaved = (item: TmdbTitle) => {
-    setSaved(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]);
-    notify(saved.some(savedItem => savedItem.id === item.id) ? "Removed from watchlist" : "Saved to watchlist");
+    const wasSaved = saved.some(savedItem => savedItem.id === item.id);
+    setSaved(current => current.some(savedItem => savedItem.id === item.id) ? current.filter(savedItem => savedItem.id !== item.id) : [...current, item]);
+    notify(wasSaved ? "Removed from watchlist" : "Saved to watchlist");
   };
   const openPage = (next: Page) => { setPage(next); if (next !== "mood") setMood(null); if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80); };
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
