@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Heart, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Heart, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
-type Page = "home" | "search" | "discover" | "mood" | "saved";
+type Page = "home" | "search" | "discover" | "mood" | "saved" | "settings";
 type Mood = { label: string; emoji: string; genres: number[]; description: string };
 const moods: Mood[] = [
   { label: "Mind-bending", emoji: "🌀", genres: [878,9648,53], description: "Twists, mysteries and stories that stay with you" },
@@ -130,27 +130,30 @@ function App() {
     return () => backButton.offClick(handleBack);
   }, [page, selected]);
 
-  const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
+  const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
       <div className="brand-mark"><Clapperboard size={19}/></div>
       <div className="brand-copy"><span>PARADOX</span><h1>Discover</h1></div>
-      <button className="round-button top-search" aria-label="Search titles" onClick={() => openPage("search")}><Search size={19}/></button>
+      <button className="round-button top-search" aria-label="Settings" onClick={() => openPage("settings")}><Settings2 size={19}/></button>
     </header>
 
-    {page === "home" && <section className="hero-card">
-      <div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR NEXT FAVORITE</span><h2>Find something<br/><i>worth watching.</i></h2><p>Good stories. Great nights.<br/>A little help choosing what’s next.</p><button className="hero-cta" onClick={() => openPage("mood")}>Find my vibe <ChevronRight size={16}/></button></div>
-      <div className="hero-art" aria-hidden="true"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-disc"><Film size={29}/></div><span className="art-spark">✦</span></div>
+    {page === "home" && <section className="home-motion" aria-label="Discover movies and series">
+      <div className="motion-orbit orbit-a"/><div className="motion-orbit orbit-b"/>
+      <div className="motion-reel"><Clapperboard size={23}/></div>
+      <span className="motion-star star-a">✦</span><span className="motion-star star-b">✧</span>
+      <div className="motion-copy"><span className="eyebrow">YOUR NEXT WATCH</span><p>Stories worth your time.</p></div>
     </section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
     {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
     {page === "saved" && <section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section>}
+    {page === "settings" && <section className="page-intro settings-intro"><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Personalization and app preferences will be available here soon.</p><div className="settings-placeholder"><Settings2 size={20}/><span>Settings are under development</span></div></section>}
 
     {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
-    {page === "home" && <div className="home-search-row"><label className="search-field"><Search size={17}/><input value={query} onFocus={()=>openPage("search")} onChange={e=>setQuery(e.target.value)} placeholder="Search movies & shows" readOnly/><ChevronRight size={16}/></label></div>}
+
 
     {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
@@ -178,7 +181,7 @@ function App() {
     {error && error.toLowerCase().includes("not configured") && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
     {error && !error.toLowerCase().includes("not configured") && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
 
-    {loading ? <div className="loading-state"><LoaderCircle size={24}/><span>Finding something good…</span></div> :
+    {loading ? <div className="poster-grid skeleton-grid" aria-label="Loading titles">{Array.from({length:8},(_,i)=><div className="skeleton-card" key={i}><div className="skeleton-poster shimmer"/><div className="skeleton-line shimmer"/><div className="skeleton-line short shimmer"/></div>)}</div> :
       visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} style={{animationDelay:`${Math.min(index,8)*35}ms`}} onClick={()=>setSelected(item)}>
         <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
@@ -188,7 +191,7 @@ function App() {
     {totalPages>1 && page!=="saved" && !loading && <div className="pagination"><button disabled={pageNum<=1} onClick={()=>void load(pageNum-1,page)}><ChevronLeft size={16}/> Previous</button><span>{pageNum} / {totalPages}</span><button disabled={pageNum>=totalPages} onClick={()=>void load(pageNum+1,page)}>Next <ChevronRight size={16}/></button></div>}
 
     <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+    {!selected && <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>
 
     {selected && <div className="sheet-backdrop" onClick={()=>setSelected(null)}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={()=>setSelected(null)}><X size={17}/></button>
       <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
