@@ -117,6 +117,19 @@ function App() {
     try { if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url }); else { await navigator.clipboard.writeText(url); notify("Title link copied"); } } catch { /* user dismissed share */ }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
+  useEffect(() => {
+    const backButton = window.Telegram?.WebApp?.BackButton;
+    if (!backButton) return;
+    const handleBack = () => {
+      if (selected) { setSelected(null); return; }
+      if (page !== "home") { setPage("home"); setMood(null); }
+    };
+    if (selected || page !== "home") backButton.show();
+    else backButton.hide();
+    backButton.onClick(handleBack);
+    return () => backButton.offClick(handleBack);
+  }, [page, selected]);
+
   const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
@@ -131,7 +144,7 @@ function App() {
       <div className="hero-art" aria-hidden="true"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-disc"><Film size={29}/></div><span className="art-spark">✦</span></div>
     </section>}
 
-    {page === "search" && <section className="page-intro"><button className="back-button" onClick={() => openPage("home")}><ChevronLeft size={18}/> Back</button><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
+    {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
     {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
     {page === "saved" && <section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section>}
