@@ -7,7 +7,7 @@ Telegram Mini App for discovering movies and TV shows, with mood-based suggestio
 - TMDB API through a Vercel server-side proxy
 - Telegram WebApp SDK
 - CSS with Telegram theme variables and mobile safe areas
-- Lucide icons
+- Lucide icons\n- Lottie SVG animation renderer with gzip-decompressed Telegram .tgs support
 
 ## Local development
 ```bash
@@ -46,7 +46,7 @@ The app loads Telegram's official WebApp SDK and calls `ready()`, `expand()`, an
 - Mood-based discovery
 - Title details, related recommendations and TMDB links
 - Local persistent watchlist
-- Random title picker
+- Random title picker\n- Reusable `TgsAnimation` component for Telegram .tgs stickers (pass a hosted `.tgs` URL)
 - Responsive UI, safe-area spacing, motion-reduced support
 
 ## TMDB attribution
