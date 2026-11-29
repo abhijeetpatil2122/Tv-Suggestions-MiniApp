@@ -118,7 +118,7 @@ function App() {
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
   useEffect(() => {
-    const backButton = window.Telegram?.WebApp?.BackButton;
+    const backButton = (window.Telegram?.WebApp as any)?.BackButton;
     if (!backButton) return;
     const handleBack = () => {
       if (selected) { setSelected(null); return; }
