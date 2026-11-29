@@ -173,3 +173,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @media(min-width:560px) { .poster-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .mood-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(min-width:760px) { .poster-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media(max-width:360px) { .app-shell { padding-left:13px; padding-right:13px; } .filter-grid { gap:9px; } .mood-grid { gap:7px; } .mood-tile { padding:11px; min-height:136px; } .detail-head img { width:80px; } }
+
+.tgs-animation { display:block; width:100%; height:100%; overflow:hidden; }
+.tgs-animation svg { display:block; width:100%; height:100%; }
