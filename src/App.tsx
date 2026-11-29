@@ -46,7 +46,7 @@ function App() {
   const visibleResults = useMemo(() => {
     const unique = new Map<number, TmdbTitle>();
     results.forEach(item => unique.set(item.id, item));
-    return [...unique.values()].filter(item => media === "all" || titleType(item) === media)
+    return [...unique.values()].filter(item => item.media_type !== "person").filter(item => media === "all" || titleType(item) === media)
       .filter(item => genre === "all" || (item.genre_ids || item.genres?.map(g=>g.id) || []).includes(genre))
       .filter(item => !year || titleYear(item) === year)
       .filter(item => !language || item.original_language === language)
@@ -175,8 +175,8 @@ function App() {
 
     {page !== "discover" && page !== "mood" && page !== "saved" && <div className="genre-row">{[{id:"all",name:"All" as string},...genres].map(g=><button key={String(g.id)} className={genre===g.id?"active":""} onClick={()=>setGenre(g.id as number|"all")}>{g.name}</button>)}</div>}
 
-    {error && !tmdbReady && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
-    {error && tmdbReady !== false && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
+    {error && error.toLowerCase().includes("not configured") && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
+    {error && !error.toLowerCase().includes("not configured") && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
 
     {loading ? <div className="loading-state"><LoaderCircle size={24}/><span>Finding something good…</span></div> :
       visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} style={{animationDelay:`${Math.min(index,8)*35}ms`}} onClick={()=>setSelected(item)}>
