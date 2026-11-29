@@ -1,6 +1,6 @@
 export type MediaType = "movie" | "tv";
 export type TmdbTitle = {
-  id: number; media_type?: MediaType; title?: string; name?: string; original_title?: string; original_name?: string;
+  id: number; media_type?: MediaType | "person"; title?: string; name?: string; original_title?: string; original_name?: string;
   overview?: string; poster_path?: string | null; backdrop_path?: string | null; vote_average?: number;
   vote_count?: number; release_date?: string; first_air_date?: string; genre_ids?: number[]; genres?: { id: number; name: string }[];
   popularity?: number; original_language?: string; runtime?: number; number_of_seasons?: number; number_of_episodes?: number;
