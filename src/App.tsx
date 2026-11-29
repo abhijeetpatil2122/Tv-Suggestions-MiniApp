@@ -91,7 +91,8 @@ function App() {
   }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady]);
 
   useEffect(() => {
-    if (page === "settings") { setResults([]); setLoading(false); return; }\n    if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
+    if (page === "settings") { setResults([]); setLoading(false); return; }
+    if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
     const timer = window.setTimeout(() => { void load(1, page); }, page === "search" ? 350 : 0);
     return () => window.clearTimeout(timer);
   }, [page, query, media, mood, genre, year, language, rating, sort, saved, load]);
@@ -155,7 +156,8 @@ function App() {
     {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
 
 
-    {page !== "settings" && <>\n    {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+    {page !== "settings" && <>
+    {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
     {page === "discover" && <section className="filters-card">
       <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetFilters}>Reset</button></div>
@@ -190,8 +192,9 @@ function App() {
 
     {totalPages>1 && page!=="saved" && !loading && <div className="pagination"><button disabled={pageNum<=1} onClick={()=>void load(pageNum-1,page)}><ChevronLeft size={16}/> Previous</button><span>{pageNum} / {totalPages}</span><button disabled={pageNum>=totalPages} onClick={()=>void load(pageNum+1,page)}>Next <ChevronRight size={16}/></button></div>}
 
-    </>}\n    <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    {!selected && <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+    </>}
+    <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    {!selected && <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>}
 
     {selected && <div className="sheet-backdrop" onClick={()=>setSelected(null)}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={()=>setSelected(null)}><X size={17}/></button>
       <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
