@@ -13,13 +13,10 @@ if (telegram) {
   telegram.requestSafeArea?.();
   telegram.requestContentSafeArea?.();
 
-  // Fullscreen is supported by Bot API 8.0+. Older clients remain in expanded mode.
+  // Fullscreen is supported by Bot API 8.0+. Older clients remain expanded.
   if (telegram.requestFullscreen && !telegram.isFullscreen) {
     try {
-      const result = telegram.requestFullscreen();
-      if (result && typeof (result as Promise<void>).catch === "function") {
-        (result as Promise<void>).catch(() => telegram.expand());
-      }
+      telegram.requestFullscreen();
     } catch {
       telegram.expand();
     }
