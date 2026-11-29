@@ -20,7 +20,6 @@
   },
   "devDependencies": {
     "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "@types/pako": "latest"
+    "@types/react-dom": "latest"
   }
 }
