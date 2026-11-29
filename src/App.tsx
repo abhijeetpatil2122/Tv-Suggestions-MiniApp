@@ -1,74 +1,200 @@
-import { useMemo, useState } from "react";
-import { Bookmark, ChevronRight, Clapperboard, Compass, Film, Search, Sparkles, Star, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Filter, Heart, Languages, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
+import { demoTitles } from "./lib/demo";
+import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
-type Title = { id: number; name: string; year: string; type: "Movie" | "Series"; genre: string; rating: string; image: string; mood: string; summary: string };
-
-const titles: Title[] = [
-  { id: 1, name: "Interstellar", year: "2014", type: "Movie", genre: "Sci-Fi", rating: "8.7", image: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6M5w8xQx2.jpg", mood: "Mind-bending", summary: "A journey beyond our galaxy, where love and time become the last hope for humanity." },
-  { id: 2, name: "The Wild Robot", year: "2024", type: "Movie", genre: "Animation", rating: "8.3", image: "https://image.tmdb.org/t/p/w500/wTnV3PCVW5O92JMrFvvrRcV39RU.jpg", mood: "Feel-good", summary: "A robot stranded in the wild discovers connection, kindness and a new home." },
-  { id: 3, name: "Severance", year: "2022", type: "Series", genre: "Mystery", rating: "8.7", image: "https://image.tmdb.org/t/p/w500/lFf6LLrQjYldcZItzOkGmMMigue.jpg", mood: "Mind-bending", summary: "A strange workplace experiment divides employees' memories between work and life." },
-  { id: 4, name: "Dune: Part Two", year: "2024", type: "Movie", genre: "Adventure", rating: "8.5", image: "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohk7vN1pJq3k2k6d.jpg", mood: "Epic", summary: "Paul Atreides unites with the Fremen on a sweeping journey of destiny and power." },
+type Page = "home" | "search" | "discover" | "mood" | "saved";
+type Mood = { label: string; emoji: string; genres: number[]; description: string };
+const moods: Mood[] = [
+  { label: "Mind-bending", emoji: "🌀", genres: [878,9648,53], description: "Twists, mysteries and stories that stay with you" },
+  { label: "Feel-good", emoji: "☀️", genres: [35,10751,16], description: "Warm stories to lift your mood" },
+  { label: "Epic adventure", emoji: "🌌", genres: [12,14,28], description: "Big worlds, bold journeys and action" },
+  { label: "Dark & intense", emoji: "🌑", genres: [80,18,53], description: "Tense, gritty and gripping" },
+  { label: "Romantic", emoji: "💗", genres: [10749,18,35], description: "Love stories, from sweet to complicated" },
+  { label: "Easy watch", emoji: "🍿", genres: [35,16,10751], description: "Comfortable, light and entertaining" },
 ];
+const movieGenres: Genre[] = [{id:28,name:"Action"},{id:12,name:"Adventure"},{id:16,name:"Animation"},{id:35,name:"Comedy"},{id:80,name:"Crime"},{id:99,name:"Documentary"},{id:18,name:"Drama"},{id:14,name:"Fantasy"},{id:27,name:"Horror"},{id:9648,name:"Mystery"},{id:10749,name:"Romance"},{id:878,name:"Sci-Fi"},{id:53,name:"Thriller"}];
+const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Animation"},{id:35,name:"Comedy"},{id:80,name:"Crime"},{id:99,name:"Documentary"},{id:18,name:"Drama"},{id:10751,name:"Family"},{id:9648,name:"Mystery"},{id:10765,name:"Sci-Fi & Fantasy"},{id:10764,name:"Reality"}];
+const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
+const defaultSaved: number[] = [];
+const readSaved = () => { try { return JSON.parse(localStorage.getItem("paradox-saved") || "[]") as number[]; } catch { return defaultSaved; } };
+const mediaLabel = (type: MediaType) => type === "movie" ? "Movies" : "TV shows";
 
-const genres = ["All", "Sci-Fi", "Mystery", "Animation", "Adventure"];
-const moods = ["Mind-bending", "Feel-good", "Epic", "Cozy", "Unexpected"];
-
-export default function App() {
-  const [section, setSection] = useState("For you");
-  const [genre, setGenre] = useState("All");
+function App() {
+  const [page, setPage] = useState<Page>("home");
+  const [media, setMedia] = useState<"all" | MediaType>("all");
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Title | null>(null);
-  const [saved, setSaved] = useState<number[]>([]);
-  const [mood, setMood] = useState("");
-  const filtered = useMemo(() => titles.filter((item) =>
-    (section !== "Saved" || saved.includes(item.id)) &&
-    (genre === "All" || item.genre === genre) &&
-    (!mood || item.mood === mood) &&
-    item.name.toLowerCase().includes(query.toLowerCase())
-  ), [section, saved, genre, mood, query]);
+  const [genre, setGenre] = useState<number | "all">("all");
+  const [year, setYear] = useState("");
+  const [language, setLanguage] = useState("");
+  const [rating, setRating] = useState("0");
+  const [sort, setSort] = useState("popularity.desc");
+  const [mood, setMood] = useState<Mood | null>(null);
+  const [saved, setSaved] = useState<number[]>(readSaved);
+  const [results, setResults] = useState<TmdbTitle[]>(demoTitles);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [tmdbReady, setTmdbReady] = useState<boolean | null>(null);
+  const [selected, setSelected] = useState<TmdbTitle | null>(null);
+  const [detail, setDetail] = useState<TmdbTitle | null>(null);
+  const [related, setRelated] = useState<TmdbTitle[]>([]);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [toast, setToast] = useState("");
+  const [pageNum, setPageNum] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const toggleSaved = (id: number) => setSaved((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
+  const genres = media === "tv" ? tvGenres : movieGenres;
+  const visibleResults = useMemo(() => {
+    const unique = new Map<number, TmdbTitle>();
+    results.forEach(item => unique.set(item.id, item));
+    return [...unique.values()].filter(item => media === "all" || titleType(item) === media)
+      .filter(item => genre === "all" || (item.genre_ids || item.genres?.map(g=>g.id) || []).includes(genre))
+      .filter(item => !year || titleYear(item) === year)
+      .filter(item => !language || item.original_language === language)
+      .filter(item => Number(item.vote_average || 0) >= Number(rating));
+  }, [results, media, genre, year, language, rating]);
+
+  const notify = useCallback((message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 2200);
+  }, []);
+
+  const load = useCallback(async (nextPage = 1, mode: Page = page) => {
+    setLoading(true); setError("");
+    try {
+      let data;
+      if (mode === "search" && query.trim()) {
+        data = await tmdb.search(query.trim(), media === "all" ? "multi" : media, nextPage);
+      } else if (mode === "saved") {
+        const details = await Promise.all(saved.slice(0, 40).map(async id => {
+          const item = demoTitles.find(t => t.id === id);
+          if (item) return item;
+          try { return await tmdb.detail("movie", id); } catch { try { return await tmdb.detail("tv", id); } catch { return null; } }
+        }));
+        setResults(details.filter(Boolean) as TmdbTitle[]); setTotalPages(1); setPageNum(1); setLoading(false); return;
+      } else if (mode === "discover" || mode === "mood") {
+        const type: MediaType = media === "tv" ? "tv" : "movie";
+        const chosen = mood?.genres.join("|");
+        data = await tmdb.discover(type, {
+          page: nextPage, sort_by: sort, with_genres: mood && mode === "mood" ? chosen : genre === "all" ? undefined : genre,
+          primary_release_year: type === "movie" ? year || undefined : undefined,
+          first_air_date_year: type === "tv" ? year || undefined : undefined,
+          with_original_language: language || undefined, vote_average_gte: rating !== "0" ? rating : undefined,
+          vote_count_gte: rating !== "0" ? 35 : 10,
+        });
+      } else {
+        data = await tmdb.trending(media, nextPage);
+      }
+      setResults(data.results || []); setTotalPages(Math.min(data.total_pages || 1, 500)); setPageNum(nextPage);
+      setTmdbReady(true);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Unable to load recommendations";
+      setError(message);
+      setTmdbReady(message.includes("TMDB is not configured") ? false : tmdbReady);
+      const local = demoTitles.filter(item => media === "all" || titleType(item) === media);
+      setResults(local);
+      setTotalPages(1); setPageNum(1);
+    } finally { setLoading(false); }
+  }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady]);
+
+  useEffect(() => {
+    if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
+    const timer = window.setTimeout(() => { void load(1, page); }, page === "search" ? 350 : 0);
+    return () => window.clearTimeout(timer);
+  }, [page, query, media, mood, genre, year, language, rating, sort, saved, load]);
+
+  useEffect(() => { localStorage.setItem("paradox-saved", JSON.stringify(saved)); }, [saved]);
+  useEffect(() => {
+    if (!selected) { setDetail(null); setRelated([]); return; }
+    const type = titleType(selected); setDetail(selected); setDetailLoading(true);
+    Promise.all([tmdb.detail(type, selected.id).catch(() => selected), tmdb.recommendations(type, selected.id).catch(() => tmdb.similar(type, selected.id).catch(() => ({results:[]})))])
+      .then(([full, more]) => { setDetail(full); setRelated((more as {results?:TmdbTitle[]}).results?.slice(0,8) || []); })
+      .finally(() => setDetailLoading(false));
+  }, [selected]);
+
+  const toggleSaved = (item: TmdbTitle) => {
+    setSaved(current => current.includes(item.id) ? current.filter(id => id !== item.id) : [...current, item.id]);
+    notify(saved.includes(item.id) ? "Removed from watchlist" : "Saved to watchlist");
+  };
+  const openPage = (next: Page) => { setPage(next); if (next !== "mood") setMood(null); if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80); };
+  const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
+  const shareTitle = async (item: TmdbTitle) => {
+    const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
+    try { if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url }); else { await navigator.clipboard.writeText(url); notify("Title link copied"); } } catch { /* user dismissed share */ }
+  };
+  const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
+  const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="brand-mark"><Clapperboard size={19} strokeWidth={1.8} /></div>
+      <div className="brand-mark"><Clapperboard size={19}/></div>
       <div className="brand-copy"><span>PARADOX</span><h1>Discover</h1></div>
-      <button className="round-button top-search" aria-label="Search" onClick={() => document.getElementById("title-search")?.focus()}><Search size={19}/></button>
+      <button className="round-button top-search" aria-label="Search titles" onClick={() => openPage("search")}><Search size={19}/></button>
     </header>
 
-    <section className="hero-card">
-      <div className="hero-copy">
-        <span className="eyebrow"><Sparkles size={13}/> YOUR NEXT FAVORITE</span>
-        <h2>Find something<br/><i>worth watching.</i></h2>
-        <p>Good stories. Great nights.<br/>A little help choosing what’s next.</p>
-        <button className="hero-cta" onClick={() => { setSection("Find your vibe"); setMood(""); }}>Find my vibe <ChevronRight size={16}/></button>
-      </div>
+    {page === "home" && <section className="hero-card">
+      <div className="hero-copy"><span className="eyebrow"><Sparkles size={13}/> YOUR NEXT FAVORITE</span><h2>Find something<br/><i>worth watching.</i></h2><p>Good stories. Great nights.<br/>A little help choosing what’s next.</p><button className="hero-cta" onClick={() => openPage("mood")}>Find my vibe <ChevronRight size={16}/></button></div>
       <div className="hero-art" aria-hidden="true"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-disc"><Film size={29}/></div><span className="art-spark">✦</span></div>
-    </section>
+    </section>}
 
-    <label className="search-field"><Search size={17}/><input id="title-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search movies & shows"/>{query && <button onClick={() => setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>
+    {page === "search" && <section className="page-intro"><button className="back-button" onClick={() => openPage("home")}><ChevronLeft size={18}/> Back</button><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
+    {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
+    {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
+    {page === "saved" && <section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section>}
 
-    <nav className="section-tabs" aria-label="Discover sections">
-      {["For you", "Trending", "Find your vibe", "Saved"].map((item) => <button key={item} className={section === item ? "active" : ""} onClick={() => setSection(item)}>{item}{item === "Saved" && saved.length > 0 ? <span className="count">{saved.length}</span> : null}</button>)}
-    </nav>
+    {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
+    {page === "home" && <div className="home-search-row"><label className="search-field"><Search size={17}/><input value={query} onFocus={()=>openPage("search")} onChange={e=>setQuery(e.target.value)} placeholder="Search movies & shows" readOnly/><ChevronRight size={16}/></label></div>}
 
-    {section === "Find your vibe" && <section className="mood-panel"><div className="section-heading"><div><span className="eyebrow">SET THE MOOD</span><h3>What are you in for?</h3></div></div><div className="mood-list">{moods.map((item) => <button key={item} className={mood === item ? "chosen" : ""} onClick={() => setMood(mood === item ? "" : item)}>{item}<ChevronRight size={15}/></button>)}</div></section>}
+    {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+
+    {page === "discover" && <section className="filters-card">
+      <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetFilters}>Reset</button></div>
+      <div className="filter-grid">
+        <label><span>Genre</span><select value={genre} onChange={e=>setGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label><span>Year</span><select value={year} onChange={e=>setYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
+        <label><span>Language</span><select value={language} onChange={e=>setLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label><span>Minimum rating</span><select value={rating} onChange={e=>setRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":`${r}+ / 10`}</option>)}</select></label>
+      </div>
+      <label className="sort-select"><SlidersHorizontal size={15}/><span>Sort by</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select><ChevronDown size={15}/></label>
+      <button className="filter-apply" onClick={()=>{setPage("discover");void load(1,"discover");}}>Apply filters <ChevronRight size={16}/></button>
+    </section>}
+
+    {page === "mood" && <section className="mood-grid">{moods.map(item=><button key={item.label} className={mood?.label===item.label?"mood-tile selected":"mood-tile"} onClick={()=>{setMood(item);setGenre("all");}}><span className="mood-emoji">{item.emoji}</span><span className="mood-title">{item.label}</span><span className="mood-desc">{item.description}</span><span className="mood-check">{mood?.label===item.label?<Check size={14}/>:<ChevronRight size={14}/>}</span></button>)}</section>}
 
     <div className="section-heading">
-      <div><span className="eyebrow">{section === "Saved" ? "YOUR WATCHLIST" : "A LITTLE CURATED"}</span><h3>{section === "Saved" ? "Saved for later" : section === "Trending" ? "Popular right now" : "Made for your taste"}</h3></div>
-      <button className="round-button small" aria-label="Clear filters" onClick={() => { setGenre("All"); setMood(""); setQuery(""); }}><Compass size={17}/></button>
+      <div><span className="eyebrow">{page==="saved"?"SAVED TITLES":page==="search"?"SEARCH RESULTS":page==="mood"?"MATCHING YOUR MOOD":page==="discover"?"YOUR DISCOVERY MIX":"TRENDING THIS WEEK"}</span><h3>{pageTitle}</h3></div>
+      <button className="round-button small" aria-label="Pick a random title" onClick={pickRandom}><Shuffle size={16}/></button>
     </div>
 
-    <div className="genre-row">{genres.map((item) => <button key={item} className={genre === item ? "active" : ""} onClick={() => setGenre(item)}>{item}</button>)}</div>
+    {page !== "discover" && page !== "mood" && page !== "saved" && <div className="genre-row">{[{id:"all",name:"All" as string},...genres].map(g=><button key={String(g.id)} className={genre===g.id?"active":""} onClick={()=>setGenre(g.id as number|"all")}>{g.name}</button>)}</div>}
 
-    {filtered.length ? <div className="poster-grid">{filtered.map((item, index) => <article className="title-card" key={item.id} style={{ animationDelay: `${index * 45}ms` }} onClick={() => setSelected(item)}>
-      <div className="poster-wrap"><img src={item.image} alt={item.name} loading="lazy"/><span className="rating"><Star size={11} fill="currentColor"/> {item.rating}</span><button className={saved.includes(item.id) ? "save-button saved" : "save-button"} aria-label={saved.includes(item.id) ? "Remove from saved" : "Save title"} onClick={(e) => { e.stopPropagation(); toggleSaved(item.id); }}><Bookmark size={15} fill={saved.includes(item.id) ? "currentColor" : "none"}/></button></div>
-      <span className="card-meta">{item.year} <span>·</span> {item.type}</span><h4>{item.name}</h4>
-    </article>)}</div> : <div className="empty-state"><Film size={27}/><h3>No titles found</h3><p>Try another filter or search.</p><button onClick={() => { setGenre("All"); setMood(""); setQuery(""); }}>Reset filters</button></div>}
+    {error && !tmdbReady && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
+    {error && tmdbReady !== false && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
 
-    <p className="attribution">Movie and TV data will be powered by TMDB.</p>
-    <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Discover","For you"],[Search,"Search","For you"],[Bookmark,"Saved","Saved"],[Sparkles,"Mood","Find your vibe"]].map(([Icon, label, target]: any) => <button key={label} className={section === target ? "current" : ""} onClick={() => setSection(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+    {loading ? <div className="loading-state"><LoaderCircle size={24}/><span>Finding something good…</span></div> :
+      visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} style={{animationDelay:`${Math.min(index,8)*35}ms`}} onClick={()=>setSelected(item)}>
+        <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.includes(item.id)?"save-button saved":"save-button"} aria-label={saved.includes(item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.includes(item.id)?"currentColor":"none"}/></button></div>
+        <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
+      </article>)}</div> :
+      <div className="empty-state"><Film size={27}/><h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
 
-    {selected && <div className="sheet-backdrop" onClick={() => setSelected(null)}><section className="detail-sheet" onClick={(e) => e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={() => setSelected(null)}><X size={17}/></button><div className="detail-head"><img src={selected.image} alt=""/><div><span className="card-meta">{selected.year} · {selected.type}</span><h2>{selected.name}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {selected.rating} / 10</span><span className="detail-genre">{selected.genre}</span></div></div><p className="detail-summary">{selected.summary}</p><button className="sheet-primary" onClick={() => setMood(selected.mood)}>Find similar <ChevronRight size={16}/></button><button className="sheet-secondary" onClick={() => toggleSaved(selected.id)}><Bookmark size={16}/> {saved.includes(selected.id) ? "Saved to watchlist" : "Save to watchlist"}</button></section></div>}
+    {totalPages>1 && page!=="saved" && !loading && <div className="pagination"><button disabled={pageNum<=1} onClick={()=>void load(pageNum-1,page)}><ChevronLeft size={16}/> Previous</button><span>{pageNum} / {totalPages}</span><button disabled={pageNum>=totalPages} onClick={()=>void load(pageNum+1,page)}>Next <ChevronRight size={16}/></button></div>}
+
+    <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>
+
+    {selected && <div className="sheet-backdrop" onClick={()=>setSelected(null)}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={()=>setSelected(null)}><X size={17}/></button>
+      <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
+      <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
+      <p className="detail-summary">{detail?.overview||selected.overview||"Open this title to explore more details."}</p>
+      {detail?.runtime && <p className="detail-facts">{detail.runtime} min {detail.number_of_seasons? ` · ${detail.number_of_seasons} seasons`:""}</p>}
+      <div className="detail-actions"><button className="sheet-primary" onClick={()=>toggleSaved(selected)}><Bookmark size={16}/>{saved.includes(selected.id)?"Saved":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Heart size={16}/> Share</button></div>
+      {detailLoading&&<div className="related-loading"><LoaderCircle size={15}/> Loading details…</div>}
+      {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
+      <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
+    </section></div>}
+    {toast && <div className="toast"><Check size={15}/>{toast}</div>}
   </main>;
 }
+export default App;
