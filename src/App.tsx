@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Filter, Heart, Languages, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Heart, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -39,7 +39,6 @@ function App() {
   const [detail, setDetail] = useState<TmdbTitle | null>(null);
   const [related, setRelated] = useState<TmdbTitle[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
   const [toast, setToast] = useState("");
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
