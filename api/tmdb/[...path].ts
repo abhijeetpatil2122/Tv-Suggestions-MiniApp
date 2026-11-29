@@ -46,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } else if (action === "title" && pathname.length >= 3) {
     const type = clean(pathname[1], 10); const id = num(pathname[2], 1, 999999999);
     if (!allowedTypes.has(type) || !id) return res.status(400).json({ error: "Invalid title" });
-    endpoint = `/${type}/${id}`; params.set("append_to_response", "credits,videos,watch/providers");
+    endpoint = `/${type}/${id}`; params.set("append_to_response", "credits,videos");
   } else if (action === "similar" && pathname.length >= 3) {
     const type = clean(pathname[1], 10); const id = num(pathname[2], 1, 999999999);
     if (!allowedTypes.has(type) || !id) return res.status(400).json({ error: "Invalid title" });
