@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Compass, Film, Heart, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -35,12 +35,20 @@ function App() {
   const [error, setError] = useState("");
   const [tmdbReady, setTmdbReady] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<TmdbTitle | null>(null);
+  const [sheetClosing, setSheetClosing] = useState(false);
   const [detail, setDetail] = useState<TmdbTitle | null>(null);
   const [related, setRelated] = useState<TmdbTitle[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [toast, setToast] = useState("");
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+
+  const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
+  const closeSheet = useCallback(() => {
+    if (!selected || sheetClosing) return;
+    setSheetClosing(true);
+    window.setTimeout(() => { setSelected(null); setSheetClosing(false); }, 230);
+  }, [selected, sheetClosing]);
 
   const genres = media === "tv" ? tvGenres : movieGenres;
   const visibleResults = useMemo(() => {
@@ -119,17 +127,30 @@ function App() {
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
   useEffect(() => {
+    const webApp = window.Telegram?.WebApp as any;
+    const settingsButton = webApp?.SettingsButton;
+    if (!settingsButton) return;
+    const openSettings = () => openPage("settings");
+    settingsButton.show?.();
+    settingsButton.onClick?.(openSettings);
+    return () => {
+      settingsButton.offClick?.(openSettings);
+      settingsButton.hide?.();
+    };
+  }, []);
+
+  useEffect(() => {
     const backButton = (window.Telegram?.WebApp as any)?.BackButton;
     if (!backButton) return;
     const handleBack = () => {
-      if (selected) { setSelected(null); return; }
+      if (selected) { closeSheet(); return; }
       if (page !== "home") { setPage("home"); setMood(null); }
     };
     if (selected || page !== "home") backButton.show();
     else backButton.hide();
     backButton.onClick(handleBack);
     return () => backButton.offClick(handleBack);
-  }, [page, selected]);
+  }, [page, selected, closeSheet]);
 
   const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
@@ -137,7 +158,7 @@ function App() {
     <header className="topbar">
       <div className="brand-mark"><Clapperboard size={19}/></div>
       <div className="brand-copy"><span>PARADOX</span><h1>Discover</h1></div>
-      <button className="round-button top-search" aria-label="Settings" onClick={() => openPage("settings")}><Settings2 size={19}/></button>
+      <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
     {page === "home" && <section className="home-motion" aria-label="Discover movies and series">
@@ -194,9 +215,12 @@ function App() {
 
     </>}
     <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    {!selected && <nav className="bottom-nav" aria-label="Main navigation">{[[Compass,"Home","home"],[Search,"Search","search"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={19}/><span>{label}</span></button>)}</nav>}
+    <div className="bottom-dock">
+      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>openPage("search")}><Search size={23} strokeWidth={2.1}/></button>
+    </div>
 
-    {selected && <div className="sheet-backdrop" onClick={()=>setSelected(null)}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={()=>setSelected(null)}><X size={17}/></button>
+    {selected && <div className={sheetClosing ? "sheet-backdrop closing" : "sheet-backdrop"} onClick={closeSheet}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={closeSheet}><X size={17}/></button>
       <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
       <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
       <p className="detail-summary">{detail?.overview||selected.overview||"Open this title to explore more details."}</p>
