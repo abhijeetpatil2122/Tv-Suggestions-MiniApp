@@ -27,25 +27,26 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
     const controller = new AbortController();
     Promise.all([
       import("lottie-web"),
-      import("pako"),
       fetch(src, { signal: controller.signal }),
     ])
-      .then(async ([lottieModule, pakoModule, response]) => {
+      .then(async ([lottieModule, response]) => {
         if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
         const buffer = await response.arrayBuffer();
+        const pakoModule = await import("pako");
         const pako = pakoModule.default || pakoModule;
-        const jsonBytes = pako.ungzip(new Uint8Array(buffer));
-        const animationData = JSON.parse(new TextDecoder().decode(jsonBytes));
+        const animationData = JSON.parse(new TextDecoder().decode(pako.ungzip(new Uint8Array(buffer))));
         if (cancelled || !container.current) return;
         const lottie = lottieModule.default || lottieModule;
         animation = lottie.loadAnimation({
           container: container.current,
-          renderer: "svg",
+          renderer: "canvas",
           loop: true,
           autoplay: true,
           animationData,
-          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+          rendererSettings: { clearCanvas: true, progressiveLoad: true },
         });
+        animation.setSubframe?.(false);
+        animation.setSpeed?.(0.82);
       })
       .catch(error => {
         if (!cancelled && error?.name !== "AbortError") console.error("TGS animation failed:", error);
@@ -278,8 +279,8 @@ function App() {
     {error && !error.toLowerCase().includes("not configured") && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
 
     {loading ? <div className="poster-grid skeleton-grid" aria-label="Loading titles">{Array.from({length:8},(_,i)=><div className="skeleton-card" key={i}><div className="skeleton-poster shimmer"/><div className="skeleton-line shimmer"/><div className="skeleton-line short shimmer"/></div>)}</div> :
-      visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} style={{animationDelay:`${Math.min(index,8)*35}ms`}} onClick={()=>setSelected(item)}>
-        <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
+      visibleResults.length ? <div className="poster-grid">{visibleResults.map((item,index)=><article className="title-card" key={item.id} onClick={()=>setSelected(item)}>
+        <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy" decoding="async"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
       </article>)}</div> :
       <div className="empty-state">{page !== "saved" && <TgsAnimation src="/animations/tgs/SearchNotFound.tgs" label="No search results" className="tgs-animation not-found-animation"/>}<h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
