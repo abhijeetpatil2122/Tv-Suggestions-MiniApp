@@ -1357,3 +1357,19 @@ a,.tmdb-link { color:var(--app-link); }
 /* Settings must not inherit scrollable recommendation content from other tabs. */
 .page-screen-settings { min-height:0; }
 .settings-page { min-height:0; }
+
+
+/* Native iOS UISwitch: real checkbox for input/accessibility, sibling span for visuals. */
+.setting-row { position:relative; }
+.settings-switch-input { position:absolute!important; z-index:2; top:50%; right:0; width:51px!important; height:44px!important; margin:0!important; opacity:0!important; cursor:pointer; transform:translateY(-50%); -webkit-tap-highlight-color:transparent; }
+.settings-switch { position:relative!important; display:block!important; box-sizing:border-box!important; flex:0 0 51px!important; width:51px!important; min-width:51px!important; height:31px!important; margin:0 1px 0 7px!important; padding:0!important; border:0!important; border-radius:999px!important; background:#39393d!important; opacity:1!important; box-shadow:none!important; outline:none!important; pointer-events:none; transition:background-color 180ms ease!important; }
+.settings-switch::before { position:absolute!important; content:""!important; top:2px!important; left:2px!important; width:27px!important; height:27px!important; border:0!important; border-radius:50%!important; background:#fff!important; box-shadow:0 1px 2px rgba(0,0,0,.22)!important; transform:translateX(0)!important; transition:transform 190ms cubic-bezier(.2,.8,.2,1)!important; }
+.settings-switch-input:checked + .settings-switch { background:#30d158!important; }
+.settings-switch-input:checked + .settings-switch::before { transform:translateX(20px)!important; }
+.settings-switch-input:focus,.settings-switch-input:focus-visible { outline:none!important; box-shadow:none!important; }
+.settings-switch-input:focus-visible + .settings-switch { outline:2px solid var(--tg-theme-accent-text-color)!important; outline-offset:3px; }
+/* Restore the original rounded settings island with divider-separated option rows. */
+.settings-group { overflow:hidden; padding:15px 13px 7px!important; border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 6%,transparent)!important; border-radius:22px!important; background:var(--tg-theme-section-bg-color,var(--surface))!important; }
+.settings-group .setting-row { min-height:66px!important; margin:0!important; padding:10px 3px!important; border:0!important; border-top:1px solid var(--tg-theme-section-separator-color,var(--line))!important; border-radius:0!important; background:transparent!important; }
+.settings-group .settings-group-heading + .setting-row { border-top:0!important; }
+.settings-group .setting-row:active { background:color-mix(in srgb,var(--tg-theme-section-bg-color,var(--surface)) 90%,var(--tg-theme-button-color) 10%)!important; }
