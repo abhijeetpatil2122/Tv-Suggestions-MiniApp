@@ -7,9 +7,9 @@ const telegram = window.Telegram?.WebApp as any;
 if (telegram) {
   telegram.ready();
   telegram.expand();
-  telegram.setHeaderColor?.("#09090d");
-  telegram.setBackgroundColor?.("#09090d");
-  telegram.setBottomBarColor?.("#09090d");
+  telegram.setHeaderColor?.("secondary_bg_color");
+  telegram.setBackgroundColor?.("secondary_bg_color");
+  telegram.setBottomBarColor?.("secondary_bg_color");
   telegram.requestSafeArea?.();
   telegram.requestContentSafeArea?.();
 
