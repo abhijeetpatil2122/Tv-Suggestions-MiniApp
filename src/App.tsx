@@ -279,7 +279,11 @@ function App() {
     if (!backButton) return;
     const handleBack = () => {
       if (selected) { closeSheet(); return; }
-      if (page === "settings") { openPage(settingsReturnPage.current); return; }
+      if (page === "settings") {
+        const returnPage = settingsReturnPage.current;
+        openPage(returnPage);
+        return;
+      }
       if (page !== "home") { openPage("home"); setMood(null); setActiveTab("home"); }
     };
     if (selected || page !== "home") backButton.show();
@@ -319,8 +323,8 @@ function App() {
 
       <section className="settings-group">
         <div className="settings-group-heading"><span className="eyebrow">PERSONALIZATION</span><h3>Make it yours</h3></div>
-        <label className="setting-row"><span className="setting-icon"><Sparkles size={17}/></span><span className="setting-copy"><strong>Page animations</strong><small>Play the animated illustrations on each page</small></span><input className="settings-switch" type="checkbox" checked={pageAnimations} onChange={e=>{setPageAnimations(e.target.checked);triggerHaptic();}} aria-label="Enable page animations"/></label>
-        <label className="setting-row"><span className="setting-icon"><Heart size={17}/></span><span className="setting-copy"><strong>Haptic feedback</strong><small>Subtle touch feedback where supported</small></span><input className="settings-switch" type="checkbox" checked={hapticsEnabled} onChange={e=>{setHapticsEnabled(e.target.checked);}} aria-label="Enable haptic feedback"/></label>
+        <label className="setting-row"><span className="setting-icon"><Sparkles size={17}/></span><span className="setting-copy"><strong>Page animations</strong><small>Play the animated illustrations on each page</small></span><input className="settings-switch-input" type="checkbox" checked={pageAnimations} onChange={e=>{setPageAnimations(e.target.checked);triggerHaptic();}} aria-label="Enable page animations"/><span className="settings-switch" aria-hidden="true"/></label>
+        <label className="setting-row"><span className="setting-icon"><Heart size={17}/></span><span className="setting-copy"><strong>Haptic feedback</strong><small>Subtle touch feedback where supported</small></span><input className="settings-switch-input" type="checkbox" checked={hapticsEnabled} onChange={e=>{setHapticsEnabled(e.target.checked);}} aria-label="Enable haptic feedback"/><span className="settings-switch" aria-hidden="true"/></label>
       </section>
 
       <section className="settings-group settings-about">
