@@ -74,12 +74,18 @@ function App() {
   const [activeTab, setActiveTab] = useState<Page>("home");
   const settingsReturnPage = useRef<Page>("home");
   const [media, setMedia] = useState<"all" | MediaType>("all");
+  const [discoverMedia, setDiscoverMedia] = useState<"all" | MediaType>("all");
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<number | "all">("all");
   const [year, setYear] = useState("");
   const [language, setLanguage] = useState("");
   const [rating, setRating] = useState("0");
   const [sort, setSort] = useState("popularity.desc");
+  const [discoverGenre, setDiscoverGenre] = useState<number | "all">("all");
+  const [discoverYear, setDiscoverYear] = useState("");
+  const [discoverLanguage, setDiscoverLanguage] = useState("");
+  const [discoverRating, setDiscoverRating] = useState("0");
+  const [discoverSort, setDiscoverSort] = useState("popularity.desc");
   const [mood, setMood] = useState<Mood | null>(null);
   const [saved, setSaved] = useState<TmdbTitle[]>(readSaved);
   const savedRef = useRef(saved);
@@ -114,16 +120,22 @@ function App() {
     window.setTimeout(() => { setSelected(null); setSheetClosing(false); }, 440);
   }, [selected, sheetClosing]);
 
-  const genres = media === "tv" ? tvGenres : movieGenres;
+  const activeMedia = page === "discover" ? discoverMedia : media;
+  const genres = activeMedia === "tv" ? tvGenres : movieGenres;
   const visibleResults = useMemo(() => {
+    const resultMedia = page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
+    const resultGenre = page === "discover" ? discoverGenre : page === "saved" ? "all" : genre;
+    const resultYear = page === "discover" ? discoverYear : page === "saved" ? "" : year;
+    const resultLanguage = page === "discover" ? discoverLanguage : page === "saved" ? "" : language;
+    const resultRating = page === "discover" ? discoverRating : page === "saved" ? "0" : rating;
     const unique = new Map<number, TmdbTitle>();
     results.forEach(item => unique.set(item.id, item));
-    return [...unique.values()].filter(item => item.media_type !== "person").filter(item => media === "all" || titleType(item) === media)
-      .filter(item => genre === "all" || (item.genre_ids || item.genres?.map(g=>g.id) || []).includes(genre))
-      .filter(item => !year || titleYear(item) === year)
-      .filter(item => !language || item.original_language === language)
-      .filter(item => Number(item.vote_average || 0) >= Number(rating));
-  }, [results, media, genre, year, language, rating]);
+    return [...unique.values()].filter(item => item.media_type !== "person").filter(item => resultMedia === "all" || titleType(item) === resultMedia)
+      .filter(item => resultGenre === "all" || (item.genre_ids || item.genres?.map(g=>g.id) || []).includes(resultGenre))
+      .filter(item => !resultYear || titleYear(item) === resultYear)
+      .filter(item => !resultLanguage || item.original_language === resultLanguage)
+      .filter(item => Number(item.vote_average || 0) >= Number(resultRating));
+  }, [results, page, media, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -154,14 +166,20 @@ function App() {
         data = await tmdb.search(query.trim(), media === "all" ? "multi" : media, nextPage);
       } else if (mode === "saved") { setResults(savedRef.current); setTotalPages(1); setPageNum(1); setLoading(false); return;
       } else if (mode === "discover" || mode === "mood") {
-        const type: MediaType = media === "tv" ? "tv" : "movie";
+        const selectedMedia = mode === "discover" ? discoverMedia : media;
+        const selectedGenre = mode === "discover" ? discoverGenre : genre;
+        const selectedYear = mode === "discover" ? discoverYear : year;
+        const selectedLanguage = mode === "discover" ? discoverLanguage : language;
+        const selectedRating = mode === "discover" ? discoverRating : rating;
+        const selectedSort = mode === "discover" ? discoverSort : sort;
+        const type: MediaType = selectedMedia === "tv" ? "tv" : "movie";
         const chosen = mood?.genres.join("|");
         data = await tmdb.discover(type, {
-          page: nextPage, sort_by: type === "tv" ? sort.replace("primary_release_date", "first_air_date") : sort, with_genres: mood && mode === "mood" ? chosen : genre === "all" ? undefined : genre,
-          primary_release_year: type === "movie" ? year || undefined : undefined,
-          first_air_date_year: type === "tv" ? year || undefined : undefined,
-          with_original_language: language || undefined, vote_average_gte: rating !== "0" ? rating : undefined,
-          vote_count_gte: rating !== "0" ? 35 : 10,
+          page: nextPage, sort_by: type === "tv" ? selectedSort.replace("primary_release_date", "first_air_date") : selectedSort, with_genres: mood && mode === "mood" ? chosen : selectedGenre === "all" ? undefined : selectedGenre,
+          primary_release_year: type === "movie" ? selectedYear || undefined : undefined,
+          first_air_date_year: type === "tv" ? selectedYear || undefined : undefined,
+          with_original_language: selectedLanguage || undefined, vote_average_gte: selectedRating !== "0" ? selectedRating : undefined,
+          vote_count_gte: selectedRating !== "0" ? 35 : 10,
         });
       } else {
         data = await tmdb.trending(media, nextPage);
@@ -183,7 +201,7 @@ function App() {
       if (!append) setResults(local);
       setTotalPages(append ? totalPages : 1); if (!append) setPageNum(1);
     } finally { setLoading(false); setLoadingMore(false); loadingMoreRef.current = false; }
-  }, [page, query, media, mood, sort, genre, year, language, rating, tmdbReady, totalPages]);
+  }, [page, query, media, mood, sort, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating, discoverSort, tmdbReady, totalPages]);
 
   useEffect(() => {
     if (page === "settings") { setLoading(false); return; }
@@ -261,6 +279,7 @@ function App() {
     try { if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url }); else { await navigator.clipboard.writeText(url); notify("Title link copied"); } } catch { /* user dismissed share */ }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
+  const resetDiscoverFilters = () => { setDiscoverGenre("all"); setDiscoverYear(""); setDiscoverLanguage(""); setDiscoverRating("0"); setDiscoverSort("popularity.desc"); };
   useEffect(() => {
     const webApp = window.Telegram?.WebApp as any;
     const settingsButton = webApp?.SettingsButton;
@@ -302,7 +321,7 @@ function App() {
     </header>
 
     <div key={page} className={["home","discover","saved","settings"].includes(page) ? `page-screen page-screen-${pageMotion}` : "page-screen"}>
-    {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
+    {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation" autoplay={pageAnimations}/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
     {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section></>}
@@ -341,17 +360,17 @@ function App() {
 
 
     {page !== "settings" && <div className="settings-content">
-    {page !== "saved" && <div className={`media-switch active-${media}`}><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+    {page !== "saved" && <div className={`media-switch active-${page === "discover" ? discoverMedia : media}`}><button className={(page === "discover" ? discoverMedia : media)==="all"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("all") : setMedia("all")}>All</button><button className={(page === "discover" ? discoverMedia : media)==="movie"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("movie") : setMedia("movie")}><Film size={14}/> Movies</button><button className={(page === "discover" ? discoverMedia : media)==="tv"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("tv") : setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
     {page === "discover" && <section className="filters-card">
-      <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetFilters}>Reset</button></div>
+      <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetDiscoverFilters}>Reset</button></div>
       <div className="filter-grid">
-        <label><span>Genre</span><select value={genre} onChange={e=>setGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-        <label><span>Year</span><select value={year} onChange={e=>setYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
-        <label><span>Language</span><select value={language} onChange={e=>setLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-        <label><span>Minimum rating</span><select value={rating} onChange={e=>setRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":`${r}+ / 10`}</option>)}</select></label>
+        <label><span>Genre</span><select value={discoverGenre} onChange={e=>setDiscoverGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label><span>Year</span><select value={discoverYear} onChange={e=>setDiscoverYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
+        <label><span>Language</span><select value={discoverLanguage} onChange={e=>setDiscoverLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label><span>Minimum rating</span><select value={discoverRating} onChange={e=>setDiscoverRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":`${r}+ / 10`}</option>)}</select></label>
       </div>
-      <label className="sort-select"><SlidersHorizontal size={15}/><span>Sort by</span><select value={sort} onChange={e=>setSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select><ChevronDown size={15}/></label>
+      <label className="sort-select"><SlidersHorizontal size={15}/><span>Sort by</span><select value={discoverSort} onChange={e=>setDiscoverSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select><ChevronDown size={15}/></label>
       <button className="filter-apply" onClick={()=>{setPage("discover");void load(1,"discover");}}>Apply filters <ChevronRight size={16}/></button>
     </section>}
 
