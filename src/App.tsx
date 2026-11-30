@@ -19,22 +19,31 @@ const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name
 const defaultSaved: TmdbTitle[] = [];
 const readSaved = (): TmdbTitle[] => { try { const parsed = JSON.parse(localStorage.getItem("paradox-saved") || "[]"); return Array.isArray(parsed) ? parsed.filter((item): item is TmdbTitle => item && typeof item.id === "number" && (typeof item.title === "string" || typeof item.name === "string")) : defaultSaved; } catch { return defaultSaved; } };
 
+const tgsAnimationCache = new Map<string, Promise<any>>();
+
+function getTgsAnimationData(src: string) {
+  let cached = tgsAnimationCache.get(src);
+  if (!cached) {
+    cached = fetch(src).then(async response => {
+      if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
+      const buffer = await response.arrayBuffer();
+      const pakoModule = await import("pako");
+      const pako = pakoModule.default || pakoModule;
+      return JSON.parse(new TextDecoder().decode(pako.ungzip(new Uint8Array(buffer))));
+    });
+    tgsAnimationCache.set(src, cached);
+    cached.catch(() => { if (tgsAnimationCache.get(src) === cached) tgsAnimationCache.delete(src); });
+  }
+  return cached;
+}
+
 function TgsAnimation({ src, label, className }: { src: string; label: string; className?: string }) {
   const container = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    let animation: { destroy: () => void } | null = null;
+    let animation: { destroy: () => void; setSubframe?: (useSubFrames: boolean) => void; setSpeed?: (speed: number) => void } | null = null;
     let cancelled = false;
-    const controller = new AbortController();
-    Promise.all([
-      import("lottie-web"),
-      fetch(src, { signal: controller.signal }),
-    ])
-      .then(async ([lottieModule, response]) => {
-        if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
-        const buffer = await response.arrayBuffer();
-        const pakoModule = await import("pako");
-        const pako = pakoModule.default || pakoModule;
-        const animationData = JSON.parse(new TextDecoder().decode(pako.ungzip(new Uint8Array(buffer))));
+    Promise.all([import("lottie-web"), getTgsAnimationData(src)])
+      .then(([lottieModule, animationData]) => {
         if (cancelled || !container.current) return;
         const lottie = lottieModule.default || lottieModule;
         animation = lottie.loadAnimation({
@@ -53,14 +62,12 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
       });
     return () => {
       cancelled = true;
-      controller.abort();
       animation?.destroy();
       if (container.current) container.current.replaceChildren();
     };
   }, [src]);
   return <div ref={container} className={className || "tgs-animation"} role="img" aria-label={label} />;
 }
-
 function App() {
   const [page, setPage] = useState<Page>("home");
   const [navDirection, setNavDirection] = useState<"left" | "right">("right");
@@ -235,7 +242,7 @@ function App() {
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt=""/></div>
+      <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
       <div className="brand-copy"><span>MOVIE &amp; TV</span><h1>Suggestions</h1></div>
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
