@@ -70,6 +70,7 @@ function TgsAnimation({ src, label, className, autoplay = true }: { src: string;
 }
 function App() {
   const [page, setPage] = useState<Page>("home");
+  const [pageMotion, setPageMotion] = useState<"forward" | "backward">("forward");
   const [activeTab, setActiveTab] = useState<Page>("home");
   const settingsReturnPage = useRef<Page>("home");
   const [media, setMedia] = useState<"all" | MediaType>("all");
@@ -227,6 +228,10 @@ function App() {
     notify(wasSaved ? "Removed from watchlist" : "Added to watchlist");
   };
   const openPage = (next: Page) => {
+    const mainPages: Page[] = ["home", "discover", "saved"];
+    const currentIndex = mainPages.indexOf(page);
+    const nextIndex = mainPages.indexOf(next);
+    if (currentIndex >= 0 && nextIndex >= 0 && currentIndex !== nextIndex) setPageMotion(nextIndex > currentIndex ? "forward" : "backward");
     if (next === "settings" && page !== "settings") settingsReturnPage.current = page;
     if (next === "home" || next === "discover" || next === "saved") setActiveTab(next);
     setPage(next);
@@ -266,7 +271,7 @@ function App() {
     return () => backButton.offClick(handleBack);
   }, [page, selected, closeSheet]);
 
-  const pageTitle = page === "saved" ? "Your watchlist" : page === "search" ? "Search" : page === "discover" ? "Discover" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
+  const pageTitle = page === "saved" ? "Saved titles" : page === "search" ? "Search" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
@@ -275,15 +280,16 @@ function App() {
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
+    <div key={page} className={["home","discover","saved"].includes(page) ? `page-screen page-screen-${pageMotion}` : "page-screen"}>
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
-    {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section><section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section></>}
+    {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section><section className="page-intro page-title-only"><h2>Discover</h2></section></>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
-    {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section><section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section></>}
+    {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section><section className="page-intro page-title-only"><h2>Saved</h2></section></>}
     {page === "settings" && <section className="settings-page">
       <section className="page-animation-header settings-animation-header"><TgsAnimation src="/animations/tgs/Setting.tgs" label="Settings animation" className="page-tgs settings-tgs" autoplay={pageAnimations}/></section>
-      <div className="settings-heading"><span className="eyebrow">YOUR SPACE</span><h2>Settings</h2><p>Make the experience feel right for you.</p></div>
+      <div className="settings-heading page-title-only"><h2>Settings</h2></div>
       <section className="account-card">
         <div className="account-avatar">{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt=""/> : <UserRound size={25}/>}</div>
         <div className="account-copy"><strong>{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(" ") || "Telegram user"}</strong><span>{telegramUser?.username ? "@"+telegramUser.username : "Telegram profile"}</span></div>
@@ -344,6 +350,7 @@ function App() {
       {loadingMore && <div className="load-more-state"><LoaderCircle size={18} className="load-more-spinner"/><span>Loading more titles…</span></div>}
     </div>}
 
+    </div>
     </div>
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
       <nav className={"bottom-nav " + (page === "search" ? "active-none" : "active-" + activeTab)} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
