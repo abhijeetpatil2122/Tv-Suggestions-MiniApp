@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, BookmarkX, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -99,6 +99,7 @@ function App() {
   const toastExitTimer = useRef<number | null>(null);
   const [pageAnimations, setPageAnimations] = useState(() => localStorage.getItem("paradox-page-animations") !== "false");
   const [hapticsEnabled, setHapticsEnabled] = useState(() => localStorage.getItem("paradox-haptics") !== "false");
+  const [copiedUserId, setCopiedUserId] = useState(false);
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -106,6 +107,16 @@ function App() {
   const loadingMoreRef = useRef(false);
 
   const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
+  const copyTelegramId = useCallback(async () => {
+    if (!telegramUser?.id) return;
+    try {
+      await navigator.clipboard.writeText(String(telegramUser.id));
+      setCopiedUserId(true);
+      window.setTimeout(() => setCopiedUserId(false), 1200);
+    } catch {
+      // Clipboard access can be unavailable in preview or an insecure browser context.
+    }
+  }, [telegramUser?.id]);
   const closeSheet = useCallback(() => {
     if (!selected || sheetClosing) return;
     setSheetClosing(true);
@@ -292,22 +303,26 @@ function App() {
     {page === "settings" && <section className="settings-page">
       <section className="page-animation-header settings-animation-header"><TgsAnimation src="/animations/tgs/Setting.tgs" label="Settings animation" className="page-tgs settings-tgs" autoplay={pageAnimations}/></section>
       
-      <section className="account-card">
-        <div className="account-avatar">{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt=""/> : <UserRound size={25}/>}</div>
-        <div className="account-copy"><strong>{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(" ") || "Telegram user"}</strong><span>{telegramUser?.username ? "@"+telegramUser.username : "Telegram profile"}</span></div>
-        <span className="account-status"><span/> Connected</span>
-        <div className="account-id"><span>TELEGRAM USER ID</span><strong>{telegramUser?.id ? String(telegramUser.id) : "Unavailable in preview"}</strong>{telegramUser?.id && <button onClick={()=>{void navigator.clipboard?.writeText(String(telegramUser.id));notify("User ID copied");triggerHaptic();}} aria-label="Copy Telegram user ID"><Check size={15}/></button>}</div>
+      <section className="settings-account-identity" aria-label="Telegram account">
+        <strong className="settings-account-name">{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(" ") || "Telegram user"}</strong>
+        {telegramUser?.username && <span className="settings-account-username">@{telegramUser.username}</span>}
+        <div className="settings-account-id">
+          <span>{telegramUser?.id ? String(telegramUser.id) : "Telegram ID unavailable in preview"}</span>
+          {telegramUser?.id && <button type="button" onClick={()=>void copyTelegramId()} aria-label={copiedUserId ? "Telegram user ID copied" : "Copy Telegram user ID"} title={copiedUserId ? "Copied" : "Copy ID"}>{copiedUserId ? <Check size={15}/> : <Copy size={15}/>}</button>}
+        </div>
       </section>
       <section className="settings-group">
         <div className="settings-group-heading"><span className="eyebrow">PERSONALIZATION</span><h3>Make it yours</h3></div>
         <label className="setting-row"><span className="setting-icon"><Sparkles size={17}/></span><span className="setting-copy"><strong>Page animations</strong><small>Play the animated illustrations on each page</small></span><input className="settings-switch" type="checkbox" checked={pageAnimations} onChange={e=>{setPageAnimations(e.target.checked);triggerHaptic();}} aria-label="Enable page animations"/></label>
         <label className="setting-row"><span className="setting-icon"><Heart size={17}/></span><span className="setting-copy"><strong>Haptic feedback</strong><small>Subtle touch feedback where supported</small></span><input className="settings-switch" type="checkbox" checked={hapticsEnabled} onChange={e=>{setHapticsEnabled(e.target.checked);}} aria-label="Enable haptic feedback"/></label>
       </section>
-      <section className="settings-group">
+      <section className="settings-group settings-about-group">
         <div className="settings-group-heading"><span className="eyebrow">ABOUT</span><h3>Movie &amp; TV Suggestions</h3></div>
-        <div className="settings-info-row"><span>Content provider</span><strong>TMDB</strong></div>
-        <p className="settings-footnote">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        <div className="settings-info-row"><span>App version</span><strong>Preview</strong></div>
+        <div className="settings-about-panel">
+          <div className="settings-about-row"><span>Content provider</span><strong>TMDB</strong></div>
+          <div className="settings-about-row"><span>App version</span><strong>0.1</strong></div>
+        </div>
+        <p className="settings-about-disclaimer">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </section>
     </section>}
 
