@@ -939,3 +939,35 @@ button,.title-card,.mood-tile,.brand-mark { -webkit-touch-callout:none; }
   .page-animation-header,.settings-animation-header { height:118px; min-height:118px; }
   .page-tgs { flex-basis:118px; width:118px!important; height:118px!important; max-width:118px!important; }
 }
+
+
+/* Restore the large gradient title on the animated page-name span. */
+.brand-copy h1 .brand-title-motion {
+  display:inline-block;
+  font:inherit;
+  font-size:inherit;
+  font-weight:inherit;
+  line-height:inherit;
+  letter-spacing:inherit;
+  color:transparent!important;
+  background:linear-gradient(105deg,#8f9dff 0%,#c3a2ff 45%,#ff9acb 100%);
+  background-clip:text;
+  -webkit-background-clip:text;
+  white-space:nowrap;
+}
+
+/* Slightly enlarge the page TGS from the previous 132px viewport. */
+.page-animation-header,.settings-animation-header {
+  height:154px;
+  min-height:154px;
+}
+.page-tgs {
+  flex-basis:154px;
+  width:154px!important;
+  height:154px!important;
+  max-width:154px!important;
+}
+@media(max-width:380px) {
+  .page-animation-header,.settings-animation-header { height:140px; min-height:140px; }
+  .page-tgs { flex-basis:140px; width:140px!important; height:140px!important; max-width:140px!important; }
+}
