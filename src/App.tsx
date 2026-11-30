@@ -33,10 +33,12 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
       .then(async ([lottieModule, pakoModule, response]) => {
         if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
         const buffer = await response.arrayBuffer();
-        const json = pakoModule.ungzip(new Uint8Array(buffer), { to: "string" } as any) as unknown as string;
-        const animationData = JSON.parse(json);
+        const pako = pakoModule.default || pakoModule;
+        const jsonBytes = pako.ungzip(new Uint8Array(buffer));
+        const animationData = JSON.parse(new TextDecoder().decode(jsonBytes));
         if (cancelled || !container.current) return;
-        animation = lottieModule.default.loadAnimation({
+        const lottie = lottieModule.default || lottieModule;
+        animation = lottie.loadAnimation({
           container: container.current,
           renderer: "svg",
           loop: true,
@@ -81,6 +83,8 @@ function App() {
   const [toast, setToast] = useState("");
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
 
   const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
   const closeSheet = useCallback(() => {
@@ -105,8 +109,9 @@ function App() {
     window.setTimeout(() => setToast(""), 2200);
   }, []);
 
-  const load = useCallback(async (nextPage = 1, mode: Page = page) => {
-    setLoading(true); setError("");
+  const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
+    if (append) setLoadingMore(true); else setLoading(true);
+    setError("");
     try {
       let data;
       if (mode === "search" && query.trim()) {
@@ -125,26 +130,43 @@ function App() {
       } else {
         data = await tmdb.trending(media, nextPage);
       }
-      setResults(data.results || []); setTotalPages(Math.min(data.total_pages || 1, 500)); setPageNum(nextPage);
+      setResults(current => {
+        if (!append) return data.results || [];
+        const merged = new Map<number, TmdbTitle>();
+        current.forEach(item => merged.set(item.id, item));
+        (data.results || []).forEach(item => merged.set(item.id, item));
+        return [...merged.values()];
+      });
+      setTotalPages(Math.min(data.total_pages || 1, 500)); setPageNum(nextPage);
       setTmdbReady(true);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Unable to load recommendations";
       setError(message);
       setTmdbReady(message.includes("TMDB is not configured") ? false : tmdbReady);
       const local = demoTitles.filter(item => media === "all" || titleType(item) === media).filter(item => mode !== "search" || titleName(item).toLowerCase().includes(query.toLowerCase()) || (item.overview || "").toLowerCase().includes(query.toLowerCase())).filter(item => !mood || (item.genre_ids || []).some(id => mood.genres.includes(id)));
-      setResults(local);
-      setTotalPages(1); setPageNum(1);
-    } finally { setLoading(false); }
-  }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady]);
+      if (!append) setResults(local);
+      setTotalPages(append ? totalPages : 1); if (!append) setPageNum(1);
+    } finally { setLoading(false); setLoadingMore(false); }
+  }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady, totalPages]);
 
   useEffect(() => {
-    if (page === "settings") { setResults([]); setLoading(false); return; }
+    if (page === "settings") { setLoading(false); return; }
     if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
     const timer = window.setTimeout(() => { void load(1, page); }, page === "search" ? 350 : 0);
     return () => window.clearTimeout(timer);
   }, [page, query, media, mood, genre, year, language, rating, sort, saved, load]);
 
   useEffect(() => { localStorage.setItem("paradox-saved", JSON.stringify(saved)); }, [saved]);
+
+  useEffect(() => {
+    const node = loadMoreSentinel.current;
+    if (!node || loading || loadingMore || page === "settings" || page === "saved" || pageNum >= totalPages) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) void load(pageNum + 1, page, true);
+    }, { rootMargin: "420px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [page, pageNum, totalPages, loading, loadingMore, load]);
   useEffect(() => {
     if (!selected) { setDetail(null); setRelated([]); return; }
     const type = titleType(selected); setDetail(selected); setDetailLoading(true);
@@ -243,9 +265,11 @@ function App() {
         <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
       </article>)}</div> :
-      <div className="empty-state"><Film size={27}/><h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
+      <div className="empty-state">{page !== "saved" && <TgsAnimation src="/animations/tgs/SearchNotFound.tgs" label="No search results" className="tgs-animation not-found-animation"/>}<h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
 
-    {totalPages>1 && page!=="saved" && !loading && <div className="pagination"><button disabled={pageNum<=1} onClick={()=>void load(pageNum-1,page)}><ChevronLeft size={16}/> Previous</button><span>{pageNum} / {totalPages}</span><button disabled={pageNum>=totalPages} onClick={()=>void load(pageNum+1,page)}>Next <ChevronRight size={16}/></button></div>}
+    {page !== "saved" && totalPages > pageNum && visibleResults.length > 0 && <div ref={loadMoreSentinel} className="load-more-sentinel" aria-live="polite">
+      {loadingMore && <div className="load-more-state"><TgsAnimation src="/animations/tgs/Searching.tgs" label="Loading more titles" className="tgs-animation searching-animation"/><span>Finding more titles…</span></div>}
+    </div>}
 
     </>}
     <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
