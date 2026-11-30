@@ -293,7 +293,7 @@ function App() {
     try { if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url }); else { await navigator.clipboard.writeText(url); notify("Title link copied"); } } catch { /* user dismissed share */ }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
-  const resetDiscoverFilters = () => { setDiscoverGenre("all"); setDiscoverYear(""); setDiscoverLanguage(""); setDiscoverRating("0"); setDiscoverSort("popularity.desc"); };
+  const resetDiscoverFilters = () => { setDiscoverMedia("all"); setDiscoverGenre("all"); setDiscoverYear(""); setDiscoverLanguage(""); setDiscoverRating("0"); setDiscoverSort("popularity.desc"); };
   useEffect(() => {
     const webApp = window.Telegram?.WebApp as any;
     const settingsButton = webApp?.SettingsButton;
