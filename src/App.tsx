@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { Bookmark, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -85,6 +85,7 @@ function App() {
   const [totalPages, setTotalPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
+  const loadingMoreRef = useRef(false);
 
   const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
   const closeSheet = useCallback(() => {
@@ -110,7 +111,11 @@ function App() {
   }, []);
 
   const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
-    if (append) setLoadingMore(true); else setLoading(true);
+    if (append) {
+      if (loadingMoreRef.current) return;
+      loadingMoreRef.current = true;
+      setLoadingMore(true);
+    } else setLoading(true);
     setError("");
     try {
       let data;
@@ -146,7 +151,7 @@ function App() {
       const local = demoTitles.filter(item => media === "all" || titleType(item) === media).filter(item => mode !== "search" || titleName(item).toLowerCase().includes(query.toLowerCase()) || (item.overview || "").toLowerCase().includes(query.toLowerCase())).filter(item => !mood || (item.genre_ids || []).some(id => mood.genres.includes(id)));
       if (!append) setResults(local);
       setTotalPages(append ? totalPages : 1); if (!append) setPageNum(1);
-    } finally { setLoading(false); setLoadingMore(false); }
+    } finally { setLoading(false); setLoadingMore(false); loadingMoreRef.current = false; }
   }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady, totalPages]);
 
   useEffect(() => {
