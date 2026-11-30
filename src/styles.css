@@ -1373,3 +1373,18 @@ a,.tmdb-link { color:var(--app-link); }
 .settings-group .setting-row { min-height:66px!important; margin:0!important; padding:10px 3px!important; border:0!important; border-top:1px solid var(--tg-theme-section-separator-color,var(--line))!important; border-radius:0!important; background:transparent!important; }
 .settings-group .settings-group-heading + .setting-row { border-top:0!important; }
 .settings-group .setting-row:active { background:color-mix(in srgb,var(--tg-theme-section-bg-color,var(--surface)) 90%,var(--tg-theme-button-color) 10%)!important; }
+
+/* Touch feedback: remove the browser/Telegram blue tap flash on touch devices. */
+button, a, input, select, textarea, label, [role="button"], .title-card {
+  -webkit-tap-highlight-color: transparent !important;
+  tap-highlight-color: transparent;
+}
+@media (hover: none) and (pointer: coarse) {
+  button:focus, button:focus-visible,
+  a:focus, a:focus-visible,
+  [role="button"]:focus, [role="button"]:focus-visible,
+  .title-card:focus, .title-card:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+}
