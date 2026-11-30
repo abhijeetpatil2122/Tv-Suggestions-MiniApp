@@ -971,3 +971,162 @@ button,.title-card,.mood-tile,.brand-mark { -webkit-touch-callout:none; }
   .page-animation-header,.settings-animation-header { height:140px; min-height:140px; }
   .page-tgs { flex-basis:140px; width:140px!important; height:140px!important; max-width:140px!important; }
 }
+
+
+/* Telegram-native palette pass: app canvas, islands, pills and semantic accents.
+   Keep the existing dock rules above unchanged. */
+:root {
+  --app-canvas: var(--tg-theme-secondary-bg-color, #000000);
+  --app-island: var(--tg-theme-section-bg-color, #181819);
+  --app-raised: var(--tg-theme-bg-color, #1e1e1e);
+  --app-pill: color-mix(in srgb, var(--tg-theme-hint-color, #7d7d7d) 17%, var(--app-canvas));
+  --app-pill-text: var(--tg-theme-subtitle-text-color, var(--tg-theme-hint-color, #7d7d7d));
+  --app-separator: var(--tg-theme-section-separator-color, #000000);
+  --app-link: var(--tg-theme-link-color, #7590e2);
+  --app-accent-text: var(--tg-theme-accent-text-color, #839ef0);
+  --app-section-heading: var(--tg-theme-section-header-text-color, #8b9ff9);
+}
+html, body, #root { background:var(--app-canvas)!important; }
+.app-shell { background:var(--app-canvas); }
+.brand-mark {
+  color:var(--app-accent-text);
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 18%,var(--app-canvas));
+}
+.brand-copy h1 { color:var(--tg-theme-text-color); }
+.brand-copy>span { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.eyebrow { color:var(--app-section-heading); }
+a,.tmdb-link { color:var(--app-link); }
+
+/* Consistent compact Telegram-style pills outside the dock. */
+.section-tabs button,.genre-row button,.text-button,.sort-select,
+.search-field,.filter-grid select,.filter-grid label>select,
+.filter-chip,.media-switch {
+  background:var(--app-pill);
+  color:var(--app-pill-text);
+  border-color:transparent;
+}
+.section-tabs button.active,.genre-row button.active,
+.media-switch button.active,.media-switch button.active:focus-visible {
+  background:var(--tg-theme-button-color);
+  color:var(--tg-theme-button-text-color);
+}
+.search-field { border:1px solid color-mix(in srgb,var(--tg-theme-hint-color) 16%,transparent); }
+.search-field input { color:var(--tg-theme-text-color); }
+.search-field input::placeholder { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.filter-grid select { color:var(--tg-theme-text-color); }
+.filter-grid label>span,.sort-select>span { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.round-button:not(.dock-search):not(.sheet-close) {
+  background:var(--app-pill);
+  color:var(--app-pill-text);
+  border-color:transparent;
+}
+.hero-card,.filters-card,.mood-tile,.setup-note,.error-note,.empty-state,
+.detail-sheet,.account-card,.settings-group,.related-loading {
+  background:var(--app-island);
+  border-color:color-mix(in srgb,var(--tg-theme-text-color) 6%,transparent);
+  box-shadow:none;
+}
+.hero-card { background:var(--app-island); }
+.hero-card .eyebrow,.hero-card h2 i { color:var(--app-accent-text); }
+.hero-card p,.mood-desc,.card-meta,.card-genres,.detail-genre,
+.detail-facts,.related-loading,.setup-note p,.empty-state p {
+  color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
+}
+.hero-cta,.filter-apply,.sheet-primary,.empty-state button {
+  background:var(--tg-theme-button-color);
+  color:var(--tg-theme-button-text-color);
+}
+.sheet-secondary { background:var(--app-pill); color:var(--app-pill-text); }
+.tmdb-link { color:var(--app-link); }
+.rating { background:var(--app-pill); color:var(--tg-theme-accent-text-color); }
+.mood-tile.selected { border-color:var(--tg-theme-button-color); background:color-mix(in srgb,var(--tg-theme-button-color) 10%,var(--app-island)); }
+.section-heading h3,.filter-card-head h3,.mood-title { color:var(--tg-theme-text-color); }
+.section-heading .eyebrow,.filter-card-head .eyebrow { color:var(--app-section-heading); }
+.filter-grid select,.sort-select { border-color:color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent); }
+.poster-placeholder { background:var(--app-island); color:var(--tg-theme-hint-color); }
+.skeleton-card .skeleton-poster,.skeleton-line { background:var(--app-island); }
+.error-note button { color:var(--tg-theme-destructive-text-color); }
+.toast { background:var(--app-island)!important; }
+.toast-message { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+
+/* Settings are built as rounded islands, with separated rows inside each group. */
+.settings-page { color:var(--tg-theme-text-color); }
+.account-card {
+  background:var(--app-island);
+  border:0;
+  border-radius:22px;
+  box-shadow:none;
+  padding:16px;
+  margin:0 0 18px;
+}
+.account-avatar { border-radius:50%; }
+.account-copy span,.account-status { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.account-status {
+  padding:7px 10px;
+  border-radius:999px;
+  background:var(--app-pill);
+  color:var(--app-pill-text);
+  font-size:10px;
+}
+.account-status span { background:var(--tg-theme-accent-text-color); box-shadow:none; }
+.account-id {
+  background:var(--app-pill);
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 5%,transparent);
+  border-radius:15px;
+}
+.account-id>span { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.account-id button { color:var(--tg-theme-accent-text-color); background:color-mix(in srgb,var(--tg-theme-button-color) 15%,var(--app-pill)); }
+.settings-group {
+  padding:14px;
+  margin:0 0 15px;
+  border:0;
+  border-radius:22px;
+  background:var(--app-island);
+}
+.settings-group-heading { margin:0 3px 13px; }
+.settings-group-heading .eyebrow { color:var(--app-section-heading); }
+.settings-group-heading h3 { color:var(--tg-theme-text-color); font-size:17px; }
+.setting-row {
+  min-height:66px;
+  padding:12px;
+  margin:0 0 8px;
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 6%,transparent)!important;
+  border-radius:17px!important;
+  background:var(--app-canvas);
+}
+.setting-row:last-of-type { margin-bottom:0; }
+.setting-row:active { background:color-mix(in srgb,var(--app-canvas) 88%,var(--tg-theme-button-color) 12%); }
+.setting-icon {
+  color:var(--tg-theme-accent-text-color);
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 16%,var(--app-canvas));
+  border-radius:12px;
+}
+.setting-copy strong { color:var(--tg-theme-text-color); font-size:13px; }
+.setting-copy small { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); font-size:11px; }
+.settings-switch {
+  border-color:color-mix(in srgb,var(--tg-theme-hint-color) 25%,transparent);
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 28%,var(--app-canvas));
+}
+.settings-switch::before { background:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.settings-switch:checked { background:var(--tg-theme-button-color); border-color:var(--tg-theme-button-color); }
+.settings-switch:checked::before { background:var(--tg-theme-button-text-color); }
+.settings-info-row {
+  min-height:45px;
+  border:0;
+  border-radius:0!important;
+  background:var(--app-canvas);
+  color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
+}
+.settings-info-row:first-of-type { border-radius:15px 15px 0 0!important; }
+.settings-info-row:last-of-type { border-radius:0 0 15px 15px!important; }
+.settings-info-row strong { color:var(--tg-theme-text-color); }
+.settings-footnote {
+  background:var(--app-canvas);
+  color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
+  border:0;
+  padding:10px 13px;
+}
+@media(max-width:380px) {
+  .settings-group { padding:12px; border-radius:20px; }
+  .account-card { padding:14px; }
+}
