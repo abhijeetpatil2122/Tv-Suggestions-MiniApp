@@ -70,8 +70,8 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
 }
 function App() {
   const [page, setPage] = useState<Page>("home");
-  const [navDirection, setNavDirection] = useState<"left" | "right">("right");
-  const lastNavIndex = useRef(0);
+  const [activeTab, setActiveTab] = useState<Page>("home");
+  const settingsReturnPage = useRef<Page>("home");
   const [media, setMedia] = useState<"all" | MediaType>("all");
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<number | "all">("all");
@@ -81,6 +81,8 @@ function App() {
   const [sort, setSort] = useState("popularity.desc");
   const [mood, setMood] = useState<Mood | null>(null);
   const [saved, setSaved] = useState<TmdbTitle[]>(readSaved);
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
   const [results, setResults] = useState<TmdbTitle[]>(demoTitles);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -131,7 +133,7 @@ function App() {
       let data;
       if (mode === "search" && query.trim()) {
         data = await tmdb.search(query.trim(), media === "all" ? "multi" : media, nextPage);
-      } else if (mode === "saved") { setResults(saved); setTotalPages(1); setPageNum(1); setLoading(false); return;
+      } else if (mode === "saved") { setResults(savedRef.current); setTotalPages(1); setPageNum(1); setLoading(false); return;
       } else if (mode === "discover" || mode === "mood") {
         const type: MediaType = media === "tv" ? "tv" : "movie";
         const chosen = mood?.genres.join("|");
@@ -162,16 +164,25 @@ function App() {
       if (!append) setResults(local);
       setTotalPages(append ? totalPages : 1); if (!append) setPageNum(1);
     } finally { setLoading(false); setLoadingMore(false); loadingMoreRef.current = false; }
-  }, [page, query, media, saved, mood, sort, genre, year, language, rating, tmdbReady, totalPages]);
+  }, [page, query, media, mood, sort, genre, year, language, rating, tmdbReady, totalPages]);
 
   useEffect(() => {
     if (page === "settings") { setLoading(false); return; }
+    if (page === "saved") { setResults(savedRef.current); setLoading(false); setTotalPages(1); setPageNum(1); return; }
     if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
     const timer = window.setTimeout(() => { void load(1, page); }, page === "search" ? 350 : 0);
     return () => window.clearTimeout(timer);
-  }, [page, query, media, mood, genre, year, language, rating, sort, saved, load]);
+  }, [page, query, media, mood, genre, year, language, rating, sort, load]);
 
   useEffect(() => { localStorage.setItem("paradox-saved", JSON.stringify(saved)); }, [saved]);
+  useEffect(() => {
+    if (page === "saved") {
+      setResults(saved);
+      setLoading(false);
+      setTotalPages(1);
+      setPageNum(1);
+    }
+  }, [saved, page]);
 
   useEffect(() => {
     const node = loadMoreSentinel.current;
@@ -196,12 +207,8 @@ function App() {
     notify(wasSaved ? "Removed from watchlist" : "Saved to watchlist");
   };
   const openPage = (next: Page) => {
-    const navOrder: Page[] = ["home", "discover", "saved"];
-    const nextIndex = navOrder.indexOf(next);
-    if (nextIndex >= 0) {
-      setNavDirection(nextIndex >= lastNavIndex.current ? "right" : "left");
-      lastNavIndex.current = nextIndex;
-    }
+    if (next === "settings" && page !== "settings") settingsReturnPage.current = page;
+    if (next === "home" || next === "discover" || next === "saved") setActiveTab(next);
     setPage(next);
     if (next !== "mood") setMood(null);
     if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80);
@@ -230,7 +237,8 @@ function App() {
     if (!backButton) return;
     const handleBack = () => {
       if (selected) { closeSheet(); return; }
-      if (page !== "home") { setPage("home"); setMood(null); }
+      if (page === "settings") { setPage(settingsReturnPage.current); return; }
+      if (page !== "home") { setPage("home"); setMood(null); setActiveTab("home"); }
     };
     if (selected || page !== "home") backButton.show();
     else backButton.hide();
@@ -298,7 +306,7 @@ function App() {
 
     </div>
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
-      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target ? "current nav-current-" + navDirection : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <nav className={"bottom-nav active-" + activeTab} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
       <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
     </div>
 
@@ -312,7 +320,7 @@ function App() {
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
     </section></div>}
-    {toast && <div className="toast"><Check size={15}/>{toast}</div>}
+    {toast && <div className="toast" role="status" aria-live="polite"><span className="toast-icon"><Check size={17}/></span><span className="toast-copy"><strong>Watchlist</strong><span>{toast}</span></span><span className="toast-time">now</span></div>}
   </main>;
 }
 export default App;
