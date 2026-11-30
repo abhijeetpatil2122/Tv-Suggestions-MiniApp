@@ -1549,6 +1549,9 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   padding:0 4px;
   font-size:9px;
   border:2px solid var(--tg-theme-bg-color);
+  color:var(--tg-theme-text-color);
+  background:var(--tg-theme-section-bg-color,var(--tg-theme-secondary-bg-color,var(--surface)));
+  box-shadow:0 1px 3px rgba(0,0,0,.12);
 }
 .filter-backdrop { z-index:40; }
 .filter-detail-sheet {
