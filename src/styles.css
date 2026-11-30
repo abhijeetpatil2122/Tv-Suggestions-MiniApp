@@ -1608,11 +1608,11 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   font-weight:600;
 }
 .filter-detail-sheet .filter-grid select {
-  min-height:43px;
+  min-height:46px;
   width:100%;
   padding:0 10px;
   border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
-  border-radius:12px;
+  border-radius:16px;
   color:var(--tg-theme-text-color);
   background:color-mix(in srgb,var(--tg-theme-bg-color) 58%,var(--tg-theme-section-bg-color));
   font:550 11px system-ui,-apple-system,sans-serif;
@@ -1628,7 +1628,7 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 .filter-detail-sheet .filter-sheet-footer .text-button {
   min-height:46px;
   padding:0 15px;
-  border-radius:14px;
+  border-radius:999px!important;
   color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
   background:color-mix(in srgb,var(--tg-theme-bg-color) 58%,var(--tg-theme-secondary-bg-color));
 }
@@ -1636,8 +1636,10 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   flex:1;
   min-height:46px;
   margin:0;
-  border-radius:14px;
+  border-radius:999px!important;
 }
+.filter-detail-sheet .media-switch { border-radius:999px!important; }
+.filter-detail-sheet .media-switch button { border-radius:999px!important; }
 @media(max-width:390px) {
   .filter-detail-sheet { padding-left:17px; padding-right:17px; }
   .filter-detail-sheet .settings-group { padding:12px 11px 10px!important; }
