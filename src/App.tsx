@@ -37,7 +37,7 @@ function getTgsAnimationData(src: string) {
   return cached;
 }
 
-function TgsAnimation({ src, label, className }: { src: string; label: string; className?: string }) {
+function TgsAnimation({ src, label, className, autoplay = true }: { src: string; label: string; className?: string; autoplay?: boolean }) {
   const container = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     let animation: { destroy: () => void; setSubframe?: (useSubFrames: boolean) => void; setSpeed?: (speed: number) => void } | null = null;
@@ -50,7 +50,7 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
           container: container.current,
           renderer: "svg",
           loop: true,
-          autoplay: true,
+          autoplay,
           animationData,
           rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
         });
@@ -65,7 +65,7 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
       animation?.destroy();
       if (container.current) container.current.replaceChildren();
     };
-  }, [src]);
+  }, [src, autoplay]);
   return <div ref={container} className={className || "tgs-animation"} role="img" aria-label={label} />;
 }
 function App() {
@@ -93,7 +93,11 @@ function App() {
   const [related, setRelated] = useState<TmdbTitle[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [toast, setToast] = useState("");
+  const [toastVisible, setToastVisible] = useState(false);
   const toastTimer = useRef<number | null>(null);
+  const toastExitTimer = useRef<number | null>(null);
+  const [pageAnimations, setPageAnimations] = useState(() => localStorage.getItem("paradox-page-animations") !== "false");
+  const [hapticsEnabled, setHapticsEnabled] = useState(() => localStorage.getItem("paradox-haptics") !== "false");
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -120,14 +124,18 @@ function App() {
 
   const notify = useCallback((message: string) => {
     setToast(message);
+    setToastVisible(true);
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    if (toastExitTimer.current !== null) window.clearTimeout(toastExitTimer.current);
     toastTimer.current = window.setTimeout(() => {
-      setToast("");
+      setToastVisible(false);
       toastTimer.current = null;
-    }, 2400);
+      toastExitTimer.current = window.setTimeout(() => { setToast(""); toastExitTimer.current = null; }, 260);
+    }, 2200);
   }, []);
   useEffect(() => () => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    if (toastExitTimer.current !== null) window.clearTimeout(toastExitTimer.current);
   }, []);
 
   const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
@@ -209,9 +217,13 @@ function App() {
       .finally(() => setDetailLoading(false));
   }, [selected]);
 
+  useEffect(() => { localStorage.setItem("paradox-page-animations", String(pageAnimations)); }, [pageAnimations]);
+  useEffect(() => { localStorage.setItem("paradox-haptics", String(hapticsEnabled)); }, [hapticsEnabled]);
+  const triggerHaptic = () => { if (hapticsEnabled) (window.Telegram?.WebApp as any)?.HapticFeedback?.impactOccurred?.("light"); };
   const toggleSaved = (item: TmdbTitle) => {
     const wasSaved = saved.some(savedItem => savedItem.id === item.id);
     setSaved(current => current.some(savedItem => savedItem.id === item.id) ? current.filter(savedItem => savedItem.id !== item.id) : [...current, item]);
+    triggerHaptic();
     notify(wasSaved ? "Removed from watchlist" : "Added to watchlist");
   };
   const openPage = (next: Page) => {
@@ -266,10 +278,30 @@ function App() {
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
-    {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
+    {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section><section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section></>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
-    {page === "saved" && <section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section>}
-    {page === "settings" && <section className="page-intro settings-intro"><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Personalization and app preferences will be available here soon.</p><div className="settings-placeholder"><Settings2 size={20}/><span>Settings are under development</span></div><section className="about-section"><span className="eyebrow">ABOUT</span><h3>Movie &amp; TV Suggestions</h3><p>Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p></section></section>}
+    {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section><section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section></>}
+    {page === "settings" && <section className="settings-page">
+      <section className="page-animation-header settings-animation-header"><TgsAnimation src="/animations/tgs/Setting.tgs" label="Settings animation" className="page-tgs settings-tgs" autoplay={pageAnimations}/></section>
+      <div className="settings-heading"><span className="eyebrow">YOUR SPACE</span><h2>Settings</h2><p>Make the experience feel right for you.</p></div>
+      <section className="account-card">
+        <div className="account-avatar">{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt=""/> : <UserRound size={25}/>}</div>
+        <div className="account-copy"><strong>{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(" ") || "Telegram user"}</strong><span>{telegramUser?.username ? "@"+telegramUser.username : "Telegram profile"}</span></div>
+        <span className="account-status"><span/> Connected</span>
+        <div className="account-id"><span>TELEGRAM USER ID</span><strong>{telegramUser?.id ? String(telegramUser.id) : "Unavailable in preview"}</strong>{telegramUser?.id && <button onClick={()=>{void navigator.clipboard?.writeText(String(telegramUser.id));notify("User ID copied");triggerHaptic();}} aria-label="Copy Telegram user ID"><Check size={15}/></button>}</div>
+      </section>
+      <section className="settings-group">
+        <div className="settings-group-heading"><span className="eyebrow">PERSONALIZATION</span><h3>Make it yours</h3></div>
+        <label className="setting-row"><span className="setting-icon"><Sparkles size={17}/></span><span className="setting-copy"><strong>Page animations</strong><small>Play the animated illustrations on each page</small></span><input className="settings-switch" type="checkbox" checked={pageAnimations} onChange={e=>{setPageAnimations(e.target.checked);triggerHaptic();}} aria-label="Enable page animations"/></label>
+        <label className="setting-row"><span className="setting-icon"><Heart size={17}/></span><span className="setting-copy"><strong>Haptic feedback</strong><small>Subtle touch feedback where supported</small></span><input className="settings-switch" type="checkbox" checked={hapticsEnabled} onChange={e=>{setHapticsEnabled(e.target.checked);}} aria-label="Enable haptic feedback"/></label>
+      </section>
+      <section className="settings-group">
+        <div className="settings-group-heading"><span className="eyebrow">ABOUT</span><h3>Movie &amp; TV Suggestions</h3></div>
+        <div className="settings-info-row"><span>Content provider</span><strong>TMDB</strong></div>
+        <p className="settings-footnote">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <div className="settings-info-row"><span>App version</span><strong>Preview</strong></div>
+      </section>
+    </section>}
 
     {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
 
@@ -328,7 +360,7 @@ function App() {
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
     </section></div>}
-    {toast && <div className="toast" role="status" aria-live="polite"><span className="toast-icon">{toast.startsWith("Removed") ? <BookmarkX size={16}/> : <BookmarkCheck size={16}/>}</span><span className="toast-message">{toast}</span></div>}
+    {toast && <div className={toastVisible ? "toast toast-enter" : "toast toast-exit"} role="status" aria-live="polite"><span className="toast-icon">{toast.startsWith("Removed") ? <BookmarkX size={16}/> : <BookmarkCheck size={16}/>}</span><span className="toast-message">{toast}</span></div>}
   </main>;
 }
 export default App;
