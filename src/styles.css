@@ -789,3 +789,14 @@ button,.title-card,.mood-tile,.brand-mark { -webkit-touch-callout:none; }
   .setting-row,.settings-switch,.settings-switch::before { transition:none!important; }
   .toast.toast-enter,.toast.toast-exit { animation:none!important; }
 }
+
+
+/* Ensure the bookmark glyph contrasts against the toast accent badge. */
+.toast-icon svg {
+  width:17px;
+  height:17px;
+  color:var(--tg-theme-button-text-color)!important;
+  stroke:currentColor!important;
+  stroke-width:2.2;
+  opacity:1!important;
+}
