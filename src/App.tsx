@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
-import lottie from "lottie-web";
-import { ungzip } from "pako";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
 type Page = "home" | "search" | "discover" | "mood" | "saved" | "settings";
@@ -24,19 +22,21 @@ const readSaved = (): TmdbTitle[] => { try { const parsed = JSON.parse(localStor
 function TgsAnimation({ src, label, className }: { src: string; label: string; className?: string }) {
   const container = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    let animation: ReturnType<typeof lottie.loadAnimation> | null = null;
+    let animation: { destroy: () => void } | null = null;
     let cancelled = false;
     const controller = new AbortController();
-    fetch(src, { signal: controller.signal })
-      .then(response => {
+    Promise.all([
+      import("lottie-web"),
+      import("pako"),
+      fetch(src, { signal: controller.signal }),
+    ])
+      .then(async ([lottieModule, pakoModule, response]) => {
         if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
-        return response.arrayBuffer();
-      })
-      .then(buffer => {
-        const json = ungzip(new Uint8Array(buffer), { to: "string" } as any) as unknown as string;
+        const buffer = await response.arrayBuffer();
+        const json = pakoModule.ungzip(new Uint8Array(buffer), { to: "string" } as any) as unknown as string;
         const animationData = JSON.parse(json);
         if (cancelled || !container.current) return;
-        animation = lottie.loadAnimation({
+        animation = lottieModule.default.loadAnimation({
           container: container.current,
           renderer: "svg",
           loop: true,
