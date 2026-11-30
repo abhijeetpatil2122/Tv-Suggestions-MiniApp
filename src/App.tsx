@@ -229,7 +229,7 @@ function App() {
   };
   const openPage = (next: Page) => {
     const mainPages: Page[] = ["home", "discover", "saved"];
-    const currentIndex = mainPages.indexOf(page);
+    const currentIndex = mainPages.indexOf(page) >= 0 ? mainPages.indexOf(page) : mainPages.indexOf(activeTab);
     const nextIndex = mainPages.indexOf(next);
     if (currentIndex >= 0 && nextIndex >= 0 && currentIndex !== nextIndex) setPageMotion(nextIndex > currentIndex ? "forward" : "backward");
     else if (next === "settings" && page !== "settings") setPageMotion("forward");
@@ -282,7 +282,7 @@ function App() {
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
-    <div key={page} className={["home","discover","saved"].includes(page) ? `page-screen page-screen-${pageMotion}` : "page-screen"}>
+    <div key={page} className={["home","discover","saved","settings"].includes(page) ? `page-screen page-screen-${pageMotion}` : "page-screen"}>
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
