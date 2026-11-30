@@ -1388,3 +1388,140 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
     box-shadow: none !important;
   }
 }
+
+
+/* Discover filters: compact toolbar + native-feeling bottom sheet. */
+.discover-filter-toolbar {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:-7px 0 20px;
+}
+.discover-filter-trigger,
+.discover-sort-compact {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:43px;
+  padding:0 14px;
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent);
+  border-radius:15px;
+  background:var(--tg-theme-section-bg-color,var(--tg-theme-secondary-bg-color,var(--surface)));
+  color:var(--tg-theme-text-color);
+  font-size:12px;
+  font-weight:650;
+}
+.discover-filter-trigger { flex:1; justify-content:flex-start; }
+.discover-filter-trigger>svg:last-child { margin-left:auto; color:var(--tg-theme-hint-color); }
+.filter-count {
+  display:grid;
+  place-items:center;
+  min-width:19px;
+  height:19px;
+  padding:0 5px;
+  border-radius:99px;
+  color:var(--tg-theme-button-text-color);
+  background:var(--tg-theme-button-color);
+  font-size:10px;
+  font-weight:750;
+}
+.discover-sort-compact { position:relative; flex:1; justify-content:flex-start; gap:7px; }
+.discover-sort-compact>span { color:var(--tg-theme-hint-color); font-size:11px; }
+.discover-sort-compact select {
+  flex:1;
+  min-width:0;
+  appearance:none;
+  border:0;
+  outline:0;
+  color:var(--tg-theme-text-color);
+  background:transparent;
+  font:650 11px system-ui,-apple-system,sans-serif;
+}
+.discover-sort-compact>svg { pointer-events:none; color:var(--tg-theme-hint-color); }
+.filter-sheet-backdrop {
+  position:fixed;
+  z-index:19;
+  inset:0;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  padding-top:30px;
+  background:rgba(0,0,0,.48);
+  backdrop-filter:blur(6px);
+  animation:fade-in 160ms ease both;
+}
+.filter-sheet {
+  width:min(100%,620px);
+  max-height:min(82dvh,680px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:10px 20px calc(22px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
+  border-bottom:0;
+  border-radius:27px 27px 0 0;
+  color:var(--tg-theme-text-color);
+  background:var(--tg-theme-secondary-bg-color,#1c1c20);
+  box-shadow:0 -16px 50px rgba(0,0,0,.22);
+  animation:sheet-in 280ms cubic-bezier(.2,.8,.2,1) both;
+}
+.filter-sheet-handle { width:36px; height:4px; margin:1px auto 18px; border-radius:99px; background:var(--tg-theme-hint-color); opacity:.45; }
+.filter-sheet-header { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:20px; }
+.filter-sheet-header h2 { margin:5px 0 0; font:750 21px/1.2 'Manrope',sans-serif; letter-spacing:-.5px; }
+.filter-sheet-close { width:34px; height:34px; background:color-mix(in srgb,var(--tg-theme-bg-color) 65%,var(--tg-theme-secondary-bg-color)); border:0; }
+.filter-sheet .filter-grid { gap:15px 12px; }
+.filter-sheet .filter-grid label>span { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); font-size:11px; }
+.filter-sheet .filter-grid select {
+  min-height:45px;
+  padding:0 11px;
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 9%,transparent);
+  border-radius:13px;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-bg-color) 55%,var(--tg-theme-secondary-bg-color));
+}
+.filter-sheet-footer { display:flex; align-items:center; gap:12px; margin-top:22px; }
+.filter-sheet-footer .text-button { min-height:44px; padding:0 15px; color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); background:color-mix(in srgb,var(--tg-theme-bg-color) 55%,var(--tg-theme-secondary-bg-color)); }
+.filter-sheet-footer .filter-apply { flex:1; min-height:46px; margin:0; border-radius:14px; }
+
+/* Detail sheet palette: use Telegram's secondary surface as the sheet canvas. */
+.detail-sheet {
+  color:var(--tg-theme-text-color);
+  background:var(--tg-theme-secondary-bg-color,#1c1c20)!important;
+  border-color:color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
+}
+.detail-hero { background:var(--tg-theme-secondary-bg-color,#1c1c20); }
+.detail-hero::after {
+  background:linear-gradient(0deg,var(--tg-theme-secondary-bg-color,#1c1c20) 3%,color-mix(in srgb,var(--tg-theme-secondary-bg-color,#1c1c20) 65%,transparent) 58%,transparent 100%);
+}
+.detail-head h2,.related-title h3 { color:var(--tg-theme-text-color); }
+.detail-rating { color:var(--tg-theme-accent-text-color,var(--tg-theme-link-color)); }
+.detail-genre {
+  color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
+  background:color-mix(in srgb,var(--tg-theme-bg-color) 60%,var(--tg-theme-secondary-bg-color));
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 6%,transparent);
+}
+.detail-summary,.detail-facts,.related-loading { color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); }
+.detail-actions .sheet-primary {
+  color:var(--tg-theme-button-text-color);
+  background:var(--tg-theme-button-color);
+  box-shadow:0 5px 16px color-mix(in srgb,var(--tg-theme-button-color) 20%,transparent);
+}
+.detail-actions .sheet-secondary {
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-bg-color) 58%,var(--tg-theme-secondary-bg-color));
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
+}
+.related-row img {
+  background:color-mix(in srgb,var(--tg-theme-bg-color) 55%,var(--tg-theme-secondary-bg-color));
+}
+.tmdb-link { color:var(--tg-theme-link-color); }
+.sheet-close {
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-bg-color) 62%,var(--tg-theme-secondary-bg-color));
+  border-color:color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
+}
+@media(max-width:370px) {
+  .discover-filter-toolbar { gap:7px; }
+  .discover-filter-trigger,.discover-sort-compact { padding:0 10px; }
+  .filter-sheet { padding-left:15px; padding-right:15px; }
+}
