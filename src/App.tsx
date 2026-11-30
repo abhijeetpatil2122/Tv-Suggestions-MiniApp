@@ -48,11 +48,11 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
         const lottie = lottieModule.default || lottieModule;
         animation = lottie.loadAnimation({
           container: container.current,
-          renderer: "canvas",
+          renderer: "svg",
           loop: true,
           autoplay: true,
           animationData,
-          rendererSettings: { clearCanvas: true, progressiveLoad: true },
+          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
         });
         animation.setSubframe?.(false);
         animation.setSpeed?.(0.82);
@@ -93,6 +93,7 @@ function App() {
   const [related, setRelated] = useState<TmdbTitle[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [toast, setToast] = useState("");
+  const toastTimer = useRef<number | null>(null);
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -119,7 +120,14 @@ function App() {
 
   const notify = useCallback((message: string) => {
     setToast(message);
-    window.setTimeout(() => setToast(""), 2200);
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setToast("");
+      toastTimer.current = null;
+    }, 2400);
+  }, []);
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
   }, []);
 
   const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
