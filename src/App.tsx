@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
+import lottie from "lottie-web";
+import { ungzip } from "pako";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
 type Page = "home" | "search" | "discover" | "mood" | "saved" | "settings";
@@ -18,6 +20,43 @@ const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Ani
 const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
 const defaultSaved: TmdbTitle[] = [];
 const readSaved = (): TmdbTitle[] => { try { const parsed = JSON.parse(localStorage.getItem("paradox-saved") || "[]"); return Array.isArray(parsed) ? parsed.filter((item): item is TmdbTitle => item && typeof item.id === "number" && (typeof item.title === "string" || typeof item.name === "string")) : defaultSaved; } catch { return defaultSaved; } };
+
+function TgsAnimation({ src, label, className }: { src: string; label: string; className?: string }) {
+  const container = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    let animation: ReturnType<typeof lottie.loadAnimation> | null = null;
+    let cancelled = false;
+    const controller = new AbortController();
+    fetch(src, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error(`Unable to load animation (${response.status})`);
+        return response.arrayBuffer();
+      })
+      .then(buffer => {
+        const json = ungzip(new Uint8Array(buffer), { to: "string" } as any) as unknown as string;
+        const animationData = JSON.parse(json);
+        if (cancelled || !container.current) return;
+        animation = lottie.loadAnimation({
+          container: container.current,
+          renderer: "svg",
+          loop: true,
+          autoplay: true,
+          animationData,
+          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+        });
+      })
+      .catch(error => {
+        if (!cancelled && error?.name !== "AbortError") console.error("TGS animation failed:", error);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+      animation?.destroy();
+      if (container.current) container.current.replaceChildren();
+    };
+  }, [src]);
+  return <div ref={container} className={className || "tgs-animation"} role="img" aria-label={label} />;
+}
 
 function App() {
   const [page, setPage] = useState<Page>("home");
@@ -156,17 +195,12 @@ function App() {
 
   return <main className="app-shell">
     <header className="topbar">
-      <div className="brand-mark"><Clapperboard size={19}/></div>
-      <div className="brand-copy"><span>PARADOX</span><h1>Discover</h1></div>
+      <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt=""/></div>
+      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1>Suggestions</h1></div>
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
-    {page === "home" && <section className="home-motion" aria-label="Discover movies and series">
-      <div className="motion-orbit orbit-a"/><div className="motion-orbit orbit-b"/>
-      <div className="motion-reel"><Clapperboard size={23}/></div>
-      <span className="motion-star star-a">✦</span><span className="motion-star star-b">✧</span>
-      <div className="motion-copy"><span className="eyebrow">YOUR NEXT WATCH</span><p>Stories worth your time.</p></div>
-    </section>}
+    {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
     {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
@@ -215,9 +249,9 @@ function App() {
 
     </>}
     <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <div className="bottom-dock">
-      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target?"current":""} onClick={()=>openPage(target)}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
-      <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>openPage("search")}><Search size={23} strokeWidth={2.1}/></button>
+    <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
+      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target?"current":""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
     </div>
 
     {selected && <div className={sheetClosing ? "sheet-backdrop closing" : "sheet-backdrop"} onClick={closeSheet}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={closeSheet}><X size={17}/></button>
