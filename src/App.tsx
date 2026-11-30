@@ -232,6 +232,8 @@ function App() {
     const currentIndex = mainPages.indexOf(page);
     const nextIndex = mainPages.indexOf(next);
     if (currentIndex >= 0 && nextIndex >= 0 && currentIndex !== nextIndex) setPageMotion(nextIndex > currentIndex ? "forward" : "backward");
+    else if (next === "settings" && page !== "settings") setPageMotion("forward");
+    else if (page === "settings" && next !== "settings") setPageMotion("backward");
     if (next === "settings" && page !== "settings") settingsReturnPage.current = page;
     if (next === "home" || next === "discover" || next === "saved") setActiveTab(next);
     setPage(next);
@@ -262,8 +264,8 @@ function App() {
     if (!backButton) return;
     const handleBack = () => {
       if (selected) { closeSheet(); return; }
-      if (page === "settings") { setPage(settingsReturnPage.current); return; }
-      if (page !== "home") { setPage("home"); setMood(null); setActiveTab("home"); }
+      if (page === "settings") { openPage(settingsReturnPage.current); return; }
+      if (page !== "home") { openPage("home"); setMood(null); setActiveTab("home"); }
     };
     if (selected || page !== "home") backButton.show();
     else backButton.hide();
@@ -276,7 +278,7 @@ function App() {
   return <main className="app-shell">
     <header className="topbar">
       <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
-      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1>Suggestions</h1></div>
+      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1 aria-live="polite" aria-atomic="true"><span key={page} className={`brand-title-motion brand-title-${pageMotion}`}>{page === "home" ? "Suggestions" : page === "discover" ? "Discover" : page === "saved" ? "Saved" : page === "settings" ? "Settings" : page === "search" ? "Search" : "Mood picks"}</span></h1></div>
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
@@ -284,12 +286,12 @@ function App() {
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
 
     {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
-    {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section><section className="page-intro page-title-only"><h2>Discover</h2></section></>}
+    {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section></>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
-    {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section><section className="page-intro page-title-only"><h2>Saved</h2></section></>}
+    {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section></>}
     {page === "settings" && <section className="settings-page">
       <section className="page-animation-header settings-animation-header"><TgsAnimation src="/animations/tgs/Setting.tgs" label="Settings animation" className="page-tgs settings-tgs" autoplay={pageAnimations}/></section>
-      <div className="settings-heading page-title-only"><h2>Settings</h2></div>
+      
       <section className="account-card">
         <div className="account-avatar">{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt=""/> : <UserRound size={25}/>}</div>
         <div className="account-copy"><strong>{[telegramUser?.first_name,telegramUser?.last_name].filter(Boolean).join(" ") || "Telegram user"}</strong><span>{telegramUser?.username ? "@"+telegramUser.username : "Telegram profile"}</span></div>
