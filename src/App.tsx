@@ -73,6 +73,9 @@ function App() {
   const [pageMotion, setPageMotion] = useState<"forward" | "backward">("forward");
   const [activeTab, setActiveTab] = useState<Page>("home");
   const settingsReturnPage = useRef<Page>("home");
+  const pageRef = useRef<Page>("home");
+  pageRef.current = page;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [media, setMedia] = useState<"all" | MediaType>("all");
   const [discoverMedia, setDiscoverMedia] = useState<"all" | MediaType>("all");
   const [query, setQuery] = useState("");
@@ -262,15 +265,18 @@ function App() {
   }, [page]);
 
   const openPage = (next: Page) => {
+    const currentPage = pageRef.current;
     const mainPages: Page[] = ["home", "discover", "saved"];
-    const currentIndex = mainPages.indexOf(page) >= 0 ? mainPages.indexOf(page) : mainPages.indexOf(activeTab);
+    const currentIndex = mainPages.indexOf(currentPage) >= 0 ? mainPages.indexOf(currentPage) : mainPages.indexOf(activeTab);
     const nextIndex = mainPages.indexOf(next);
     if (currentIndex >= 0 && nextIndex >= 0 && currentIndex !== nextIndex) setPageMotion(nextIndex > currentIndex ? "forward" : "backward");
-    else if (next === "settings" && page !== "settings") setPageMotion("forward");
-    else if (page === "settings" && next !== "settings") setPageMotion("backward");
-    if (next === "settings" && page !== "settings") settingsReturnPage.current = page;
+    else if (next === "settings" && currentPage !== "settings") setPageMotion("forward");
+    else if (currentPage === "settings" && next !== "settings") setPageMotion("backward");
+    if (next === "settings" && currentPage !== "settings") settingsReturnPage.current = currentPage;
     if (next === "home" || next === "discover" || next === "saved") setActiveTab(next);
+    pageRef.current = next;
     setPage(next);
+    if (next !== "discover") setFiltersOpen(false);
     if (next !== "mood") setMood(null);
     if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80);
   };
@@ -298,19 +304,20 @@ function App() {
     const backButton = (window.Telegram?.WebApp as any)?.BackButton;
     if (!backButton) return;
     const handleBack = () => {
+      if (filtersOpen) { setFiltersOpen(false); return; }
       if (selected) { closeSheet(); return; }
-      if (page === "settings") {
+      if (pageRef.current === "settings") {
         const returnPage = settingsReturnPage.current;
         openPage(returnPage);
         return;
       }
       if (page !== "home") { openPage("home"); setMood(null); setActiveTab("home"); }
     };
-    if (selected || page !== "home") backButton.show();
+    if (selected || filtersOpen || page !== "home") backButton.show();
     else backButton.hide();
     backButton.onClick(handleBack);
     return () => backButton.offClick(handleBack);
-  }, [page, selected, closeSheet]);
+  }, [page, selected, filtersOpen, closeSheet]);
 
   const pageTitle = page === "saved" ? "Saved titles" : page === "search" ? "Search" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
@@ -363,16 +370,9 @@ function App() {
     {page !== "settings" && <div className="settings-content">
     {page !== "saved" && <div className={`media-switch active-${page === "discover" ? discoverMedia : media}`}><button className={(page === "discover" ? discoverMedia : media)==="all"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("all") : setMedia("all")}>All</button><button className={(page === "discover" ? discoverMedia : media)==="movie"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("movie") : setMedia("movie")}><Film size={14}/> Movies</button><button className={(page === "discover" ? discoverMedia : media)==="tv"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("tv") : setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
-    {page === "discover" && <section className="filters-card">
-      <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetDiscoverFilters}>Reset</button></div>
-      <div className="filter-grid">
-        <label><span>Genre</span><select value={discoverGenre} onChange={e=>setDiscoverGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-        <label><span>Year</span><select value={discoverYear} onChange={e=>setDiscoverYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
-        <label><span>Language</span><select value={discoverLanguage} onChange={e=>setDiscoverLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-        <label><span>Minimum rating</span><select value={discoverRating} onChange={e=>setDiscoverRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":`${r}+ / 10`}</option>)}</select></label>
-      </div>
-      <label className="sort-select"><SlidersHorizontal size={15}/><span>Sort by</span><select value={discoverSort} onChange={e=>setDiscoverSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Highest rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select><ChevronDown size={15}/></label>
-      <button className="filter-apply" onClick={()=>{setPage("discover");void load(1,"discover");}}>Apply filters <ChevronRight size={16}/></button>
+    {page === "discover" && <section className="discover-filter-toolbar">
+      <button className="discover-filter-trigger" onClick={()=>setFiltersOpen(true)}><SlidersHorizontal size={16}/><span>Filters</span>{[discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0"].filter(Boolean).length>0&&<span className="filter-count">{[discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0"].filter(Boolean).length}</span>}<ChevronDown size={15}/></button>
+      <label className="discover-sort-compact"><span>Sort</span><select value={discoverSort} onChange={e=>setDiscoverSort(e.target.value)}><option value="popularity.desc">Popular</option><option value="vote_average.desc">Top rated</option><option value="primary_release_date.desc">Newest</option><option value="primary_release_date.asc">Oldest</option></select><ChevronDown size={14}/></label>
     </section>}
 
     {page === "mood" && <section className="mood-grid">{moods.map(item=><button key={item.label} className={mood?.label===item.label?"mood-tile selected":"mood-tile"} onClick={()=>{setMood(item);setGenre("all");}}><span className="mood-emoji">{item.emoji}</span><span className="mood-title">{item.label}</span><span className="mood-desc">{item.description}</span><span className="mood-check">{mood?.label===item.label?<Check size={14}/>:<ChevronRight size={14}/>}</span></button>)}</section>}
@@ -405,6 +405,17 @@ function App() {
       <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
     </div>
 
+
+    {filtersOpen && <div className="filter-sheet-backdrop" onClick={()=>setFiltersOpen(false)}><section className="filter-sheet" role="dialog" aria-modal="true" aria-label="Discover filters" onClick={e=>e.stopPropagation()}>
+      <div className="filter-sheet-handle"/><div className="filter-sheet-header"><div><span className="eyebrow">DISCOVER</span><h2>Refine your picks</h2></div><button className="round-button filter-sheet-close" onClick={()=>setFiltersOpen(false)} aria-label="Close filters"><X size={17}/></button></div>
+      <div className="filter-grid">
+        <label><span>Genre</span><select value={discoverGenre} onChange={e=>setDiscoverGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{genres.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label><span>Year</span><select value={discoverYear} onChange={e=>setDiscoverYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
+        <label><span>Language</span><select value={discoverLanguage} onChange={e=>setDiscoverLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label><span>Minimum rating</span><select value={discoverRating} onChange={e=>setDiscoverRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":r+"+ / 10"}</option>)}</select></label>
+      </div>
+      <div className="filter-sheet-footer"><button className="text-button" onClick={resetDiscoverFilters}>Reset all</button><button className="filter-apply" onClick={()=>{setFiltersOpen(false);void load(1,"discover");}}>Show results <ChevronRight size={16}/></button></div>
+    </section></div>}
     {selected && <div className={sheetClosing ? "sheet-backdrop closing" : "sheet-backdrop"} onClick={closeSheet}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={closeSheet}><X size={17}/></button>
       <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
       <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
