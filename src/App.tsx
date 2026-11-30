@@ -62,6 +62,8 @@ function TgsAnimation({ src, label, className }: { src: string; label: string; c
 
 function App() {
   const [page, setPage] = useState<Page>("home");
+  const [navDirection, setNavDirection] = useState<"left" | "right">("right");
+  const lastNavIndex = useRef(0);
   const [media, setMedia] = useState<"all" | MediaType>("all");
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState<number | "all">("all");
@@ -185,7 +187,17 @@ function App() {
     setSaved(current => current.some(savedItem => savedItem.id === item.id) ? current.filter(savedItem => savedItem.id !== item.id) : [...current, item]);
     notify(wasSaved ? "Removed from watchlist" : "Saved to watchlist");
   };
-  const openPage = (next: Page) => { setPage(next); if (next !== "mood") setMood(null); if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80); };
+  const openPage = (next: Page) => {
+    const navOrder: Page[] = ["home", "discover", "saved"];
+    const nextIndex = navOrder.indexOf(next);
+    if (nextIndex >= 0) {
+      setNavDirection(nextIndex >= lastNavIndex.current ? "right" : "left");
+      lastNavIndex.current = nextIndex;
+    }
+    setPage(next);
+    if (next !== "mood") setMood(null);
+    if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80);
+  };
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
   const shareTitle = async (item: TmdbTitle) => {
     const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
@@ -233,7 +245,7 @@ function App() {
     {page === "discover" && <section className="page-intro"><span className="eyebrow">PERSONALIZE YOUR PICKS</span><h2>Make it your kind of night.</h2><p>Fine-tune what you feel like watching.</p></section>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
     {page === "saved" && <section className="page-intro"><span className="eyebrow">YOUR PERSONAL COLLECTION</span><h2>Your watchlist.</h2><p>Keep the good ones close for later.</p></section>}
-    {page === "settings" && <section className="page-intro settings-intro"><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Personalization and app preferences will be available here soon.</p><div className="settings-placeholder"><Settings2 size={20}/><span>Settings are under development</span></div></section>}
+    {page === "settings" && <section className="page-intro settings-intro"><span className="eyebrow">PREFERENCES</span><h2>Settings</h2><p>Personalization and app preferences will be available here soon.</p><div className="settings-placeholder"><Settings2 size={20}/><span>Settings are under development</span></div><section className="about-section"><span className="eyebrow">ABOUT</span><h3>Movie &amp; TV Suggestions</h3><p>Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p></section></section>}
 
     {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
 
@@ -273,13 +285,12 @@ function App() {
       <div className="empty-state">{page !== "saved" && <TgsAnimation src="/animations/tgs/SearchNotFound.tgs" label="No search results" className="tgs-animation not-found-animation"/>}<h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
 
     {page !== "saved" && totalPages > pageNum && visibleResults.length > 0 && <div ref={loadMoreSentinel} className="load-more-sentinel" aria-live="polite">
-      {loadingMore && <div className="load-more-state"><TgsAnimation src="/animations/tgs/Searching.tgs" label="Loading more titles" className="tgs-animation searching-animation"/><span>Finding more titles…</span></div>}
+      {loadingMore && <div className="load-more-state"><LoaderCircle size={18} className="load-more-spinner"/><span>Loading more titles…</span></div>}
     </div>}
 
     </div>
-    <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
-      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target?"current":""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target ? "current nav-current-" + navDirection : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
       <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
     </div>
 
