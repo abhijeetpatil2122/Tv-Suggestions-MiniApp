@@ -1299,3 +1299,61 @@ a,.tmdb-link { color:var(--app-link); }
 .settings-about .settings-info-row strong { color:var(--tg-theme-text-color); font-size:11px; }
 .settings-about .settings-footnote { margin:0; padding:10px 12px 11px; border:0; background:transparent; color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color)); font-size:10px; line-height:1.55; }
 @media(max-width:390px) { .settings-group { padding:13px 11px 6px; border-radius:20px; } .setting-row { gap:9px; } .settings-switch { margin-left:3px; } }
+
+
+/* Final iOS UISwitch treatment. Keep the input itself interactive and accessible. */
+.settings-switch {
+  position:relative!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  flex:0 0 51px!important;
+  width:51px!important;
+  min-width:51px!important;
+  height:31px!important;
+  margin:0 1px 0 7px!important;
+  padding:0!important;
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  border:0!important;
+  border-radius:999px!important;
+  background:#55565b!important;
+  opacity:1!important;
+  box-shadow:none!important;
+  outline:0!important;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color 180ms ease!important;
+}
+.settings-switch::before {
+  position:absolute!important;
+  content:""!important;
+  top:2px!important;
+  left:2px!important;
+  width:27px!important;
+  height:27px!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:#fff!important;
+  box-shadow:0 1px 2px rgba(0,0,0,.22)!important;
+  transform:translateX(0)!important;
+  transition:transform 190ms cubic-bezier(.2,.8,.2,1)!important;
+}
+.settings-switch:checked {
+  background:#34c759!important;
+  opacity:1!important;
+}
+.settings-switch:checked::before {
+  transform:translateX(20px)!important;
+  background:#fff!important;
+}
+.settings-switch:active::before { width:27px!important; }
+.settings-switch:focus,
+.settings-switch:focus-visible {
+  outline:none!important;
+  box-shadow:none!important;
+}
+.setting-row:focus-within { outline:none!important; box-shadow:none!important; }
+
+/* Settings must not inherit scrollable recommendation content from other tabs. */
+.page-screen-settings { min-height:0; }
+.settings-page { min-height:0; }
