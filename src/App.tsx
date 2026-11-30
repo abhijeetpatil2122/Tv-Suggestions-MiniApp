@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Bookmark, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkX, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -212,7 +212,7 @@ function App() {
   const toggleSaved = (item: TmdbTitle) => {
     const wasSaved = saved.some(savedItem => savedItem.id === item.id);
     setSaved(current => current.some(savedItem => savedItem.id === item.id) ? current.filter(savedItem => savedItem.id !== item.id) : [...current, item]);
-    notify(wasSaved ? "Removed from watchlist" : "Saved to watchlist");
+    notify(wasSaved ? "Removed from watchlist" : "Added to watchlist");
   };
   const openPage = (next: Page) => {
     if (next === "settings" && page !== "settings") settingsReturnPage.current = page;
@@ -260,7 +260,7 @@ function App() {
     <header className="topbar">
       <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
       <div className="brand-copy"><span>MOVIE &amp; TV</span><h1>Suggestions</h1></div>
-      <button className="round-button top-search profile-button" aria-label={page === "settings" ? "Back to previous page" : "Open settings"} onClick={() => page === "settings" ? openPage(settingsReturnPage.current) : openPage("settings")}>{page === "settings" ? <ArrowLeft size={20}/> : telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
+      <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
@@ -275,7 +275,7 @@ function App() {
 
 
     <div className={page === "settings" ? "settings-content settings-exiting" : "settings-content"}>
-    {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+    {page !== "saved" && <div className={`media-switch active-${media}`}><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
     {page === "discover" && <section className="filters-card">
       <div className="filter-card-head"><div><span className="eyebrow">YOUR FILTERS</span><h3>Build your shortlist</h3></div><button className="text-button" onClick={resetFilters}>Reset</button></div>
@@ -314,7 +314,7 @@ function App() {
 
     </div>
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
-      <nav className={"bottom-nav active-" + activeTab} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <nav className={"bottom-nav " + (page === "search" ? "active-none" : "active-" + activeTab)} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
       <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
     </div>
 
@@ -328,7 +328,7 @@ function App() {
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
     </section></div>}
-    {toast && <div className="toast" role="status" aria-live="polite"><span className="toast-icon"><Check size={17}/></span><span className="toast-copy"><strong>Watchlist</strong><span>{toast}</span></span><span className="toast-time">now</span></div>}
+    {toast && <div className="toast" role="status" aria-live="polite"><span className="toast-icon">{toast.startsWith("Removed") ? <BookmarkX size={16}/> : <BookmarkCheck size={16}/>}</span><span className="toast-message">{toast}</span></div>}
   </main>;
 }
 export default App;
