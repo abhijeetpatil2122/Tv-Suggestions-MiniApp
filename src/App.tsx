@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, ChevronDown, ChevronRight, Film, Heart, House, LoaderCircle, Search, Settings2, Shuffle, SlidersHorizontal, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -260,7 +260,7 @@ function App() {
     <header className="topbar">
       <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
       <div className="brand-copy"><span>MOVIE &amp; TV</span><h1>Suggestions</h1></div>
-      <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
+      <button className="round-button top-search profile-button" aria-label={page === "settings" ? "Back to previous page" : "Open settings"} onClick={() => page === "settings" ? openPage(settingsReturnPage.current) : openPage("settings")}>{page === "settings" ? <ArrowLeft size={20}/> : telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation"/></section>}
