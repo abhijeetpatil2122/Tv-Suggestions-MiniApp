@@ -407,3 +407,126 @@ button,.title-card,.mood-tile,.brand-mark { -webkit-touch-callout:none; }
   content-visibility: auto;
   contain-intrinsic-size: auto 300px;
 }
+
+
+/* Rebuilt dock: one restrained glass layer, a single slow tab indicator. */
+.bottom-dock {
+  isolation:isolate;
+  overflow:visible;
+}
+.bottom-dock::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--tg-theme-secondary-bg-color) 70%,transparent);
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 13%,transparent);
+  box-shadow:0 10px 28px color-mix(in srgb,var(--tg-theme-secondary-bg-color) 35%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 9%,transparent);
+  -webkit-backdrop-filter:blur(13px) saturate(145%);
+  backdrop-filter:blur(13px) saturate(145%);
+}
+.bottom-nav {
+  overflow:hidden;
+  background:transparent!important;
+  border:1px solid transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.bottom-nav::before {
+  content:"";
+  position:absolute;
+  z-index:0;
+  top:7px;
+  bottom:7px;
+  left:8px;
+  width:calc((100% - 16px)/3);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--tg-theme-button-color) 18%,var(--tg-theme-bg-color));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent);
+  transform:translate3d(calc(var(--tab-index,0)*100%),0,0);
+  transition:transform 720ms cubic-bezier(.22,.82,.22,1);
+  will-change:transform;
+}
+.bottom-nav.active-home { --tab-index:0; }
+.bottom-nav.active-discover { --tab-index:1; }
+.bottom-nav.active-saved { --tab-index:2; }
+.bottom-nav button {
+  position:relative;
+  z-index:1;
+  color:var(--tg-theme-hint-color);
+  background:transparent!important;
+  transform:none!important;
+  animation:none!important;
+  transition:color 420ms ease!important;
+}
+.bottom-nav button.current { color:var(--tg-theme-accent-text-color); }
+.bottom-nav button.current::after { opacity:0!important; }
+.bottom-nav button:active { transform:scale(.97)!important; }
+.dock-search {
+  background:color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent)!important;
+  color:var(--tg-theme-text-color)!important;
+  border-color:color-mix(in srgb,var(--tg-theme-text-color) 12%,transparent)!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+.dock-search.active {
+  background:var(--tg-theme-button-color)!important;
+  color:var(--tg-theme-button-text-color)!important;
+  border-color:transparent!important;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--tg-theme-button-color) 24%,transparent)!important;
+}
+
+/* iOS-style compact notification: leading glyph, clear title and message hierarchy. */
+.toast {
+  left:50%;
+  bottom:calc(91px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
+  width:min(calc(100vw - 32px),360px);
+  min-height:66px;
+  max-width:none;
+  padding:11px 14px;
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) auto;
+  align-items:center;
+  gap:11px;
+  border-radius:20px;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-section-bg-color) 94%,transparent);
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent);
+  box-shadow:0 8px 28px color-mix(in srgb,var(--tg-theme-secondary-bg-color) 38%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent);
+  -webkit-backdrop-filter:blur(12px) saturate(135%);
+  backdrop-filter:blur(12px) saturate(135%);
+  font-size:13px;
+  animation:toast-in 340ms cubic-bezier(.2,.8,.2,1) both;
+}
+.toast-icon {
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:13px;
+  color:var(--tg-theme-button-text-color);
+  background:var(--tg-theme-button-color);
+}
+.toast-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.toast-copy strong { font-size:13px; line-height:1.2; font-weight:700; color:var(--tg-theme-text-color); }
+.toast-copy > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--tg-theme-subtitle-text-color); font-size:11px; line-height:1.35; }
+.toast-time { align-self:start; padding-top:2px; color:var(--tg-theme-hint-color); font-size:10px; white-space:nowrap; }
+@keyframes toast-in { from { opacity:0; transform:translate3d(-50%,10px,0) scale(.97); } to { opacity:1; transform:translate3d(-50%,0,0) scale(1); } }
+
+/* TGS colors rely on Lottie's SVG renderer; Canvas was tinting the Welcome artwork. */
+.welcome-animation svg,.not-found-animation svg {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  filter:none!important;
+  mix-blend-mode:normal;
+  background:transparent;
+}
+.welcome-animation canvas,.not-found-animation canvas { display:none!important; }
+@media(prefers-reduced-motion:reduce) {
+  .bottom-nav::before { transition:none!important; }
+  .toast { animation:none!important; }
+}
