@@ -101,7 +101,6 @@ function App() {
   const [hapticsEnabled, setHapticsEnabled] = useState(() => localStorage.getItem("paradox-haptics") !== "false");
   const [userIdCopied, setUserIdCopied] = useState(false);
   const userIdCopyTimer = useRef<number | null>(null);
-  const [copiedUserId, setCopiedUserId] = useState(false);
   const [pageNum, setPageNum] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -109,16 +108,6 @@ function App() {
   const loadingMoreRef = useRef(false);
 
   const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
-  const copyTelegramId = useCallback(async () => {
-    if (!telegramUser?.id) return;
-    try {
-      await navigator.clipboard.writeText(String(telegramUser.id));
-      setCopiedUserId(true);
-      window.setTimeout(() => setCopiedUserId(false), 1200);
-    } catch {
-      // Clipboard access can be unavailable in preview or an insecure browser context.
-    }
-  }, [telegramUser?.id]);
   const closeSheet = useCallback(() => {
     if (!selected || sheetClosing) return;
     setSheetClosing(true);
