@@ -800,3 +800,57 @@ button,.title-card,.mood-tile,.brand-mark { -webkit-touch-callout:none; }
   stroke-width:2.2;
   opacity:1!important;
 }
+
+
+/* Page hero TGS: preserve the sticker's square 512px composition and never crop it. */
+.page-animation-header {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:auto;
+  min-height:0;
+  margin:0 auto;
+  overflow:visible;
+}
+.page-tgs {
+  display:block;
+  flex:0 0 auto;
+  width:clamp(176px,58vw,250px);
+  max-width:none;
+  height:auto;
+  aspect-ratio:1 / 1;
+  overflow:visible;
+}
+.page-tgs svg {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible!important;
+}
+.discover-tgs,.saved-tgs,.settings-tgs { max-width:none; }
+.page-intro.page-title-only {
+  margin:0 0 22px;
+}
+.page-title-only h2 {
+  margin:0;
+}
+.settings-heading.page-title-only {
+  margin:0 0 18px;
+}
+
+/* Directional, restrained screen motion between the three primary dock pages. */
+.page-screen { min-width:0; }
+.page-screen-forward { animation:page-screen-forward 320ms cubic-bezier(.22,.75,.2,1) both; }
+.page-screen-backward { animation:page-screen-backward 320ms cubic-bezier(.22,.75,.2,1) both; }
+@keyframes page-screen-forward {
+  from { opacity:0; transform:translate3d(22px,0,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes page-screen-backward {
+  from { opacity:0; transform:translate3d(-22px,0,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .page-screen-forward,.page-screen-backward { animation:none!important; }
+}
