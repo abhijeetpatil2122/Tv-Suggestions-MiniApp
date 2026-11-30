@@ -375,7 +375,7 @@ function App() {
 
 
     {page !== "settings" && <div className="settings-content">
-    {page !== "saved" && page !== "discover" && <div className={`media-switch active-${media}`}><button className={(page === "discover" ? discoverMedia : media)==="all"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("all") : setMedia("all")}>All</button><button className={(page === "discover" ? discoverMedia : media)==="movie"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("movie") : setMedia("movie")}><Film size={14}/> Movies</button><button className={(page === "discover" ? discoverMedia : media)==="tv"?"active":""} onClick={()=>page === "discover" ? setDiscoverMedia("tv") : setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+    {page !== "saved" && page !== "discover" && <div className={`media-switch active-${media}`}><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
 
     {page === "mood" && <section className="mood-grid">{moods.map(item=><button key={item.label} className={mood?.label===item.label?"mood-tile selected":"mood-tile"} onClick={()=>{setMood(item);setGenre("all");}}><span className="mood-emoji">{item.emoji}</span><span className="mood-title">{item.label}</span><span className="mood-desc">{item.description}</span><span className="mood-check">{mood?.label===item.label?<Check size={14}/>:<ChevronRight size={14}/>}</span></button>)}</section>}
