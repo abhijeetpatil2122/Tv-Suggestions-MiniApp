@@ -238,7 +238,7 @@ function App() {
     {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
 
 
-    {page !== "settings" && <>
+    <div className={page === "settings" ? "settings-content settings-exiting" : "settings-content"}>
     {page !== "saved" && <div className="media-switch"><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
     {page === "discover" && <section className="filters-card">
@@ -276,7 +276,7 @@ function App() {
       {loadingMore && <div className="load-more-state"><TgsAnimation src="/animations/tgs/Searching.tgs" label="Loading more titles" className="tgs-animation searching-animation"/><span>Finding more titles…</span></div>}
     </div>}
 
-    </>}
+    </div>
     <p className="attribution">Powered by TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
       <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={page===target?"current":""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
