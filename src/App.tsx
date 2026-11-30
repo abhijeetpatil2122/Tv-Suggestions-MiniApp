@@ -94,7 +94,7 @@ function App() {
   const closeSheet = useCallback(() => {
     if (!selected || sheetClosing) return;
     setSheetClosing(true);
-    window.setTimeout(() => { setSelected(null); setSheetClosing(false); }, 230);
+    window.setTimeout(() => { setSelected(null); setSheetClosing(false); }, 440);
   }, [selected, sheetClosing]);
 
   const genres = media === "tv" ? tvGenres : movieGenres;
