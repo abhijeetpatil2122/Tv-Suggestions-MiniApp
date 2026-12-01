@@ -2014,3 +2014,34 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
+
+
+/* Refined glass surfaces and a directional return from Search to the dock. */
+.bottom-nav {
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.dock-search {
+  background:color-mix(in srgb,var(--accent) 80%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.dock-search-wrap .dock-search {
+  transition:opacity 260ms ease,transform 720ms cubic-bezier(.22,.82,.22,1),background-color 220ms ease,box-shadow 220ms ease;
+}
+.dock-search-wrap.expanded .dock-search {
+  transform:translateX(-18px) scale(.82);
+}
+.dock-search-field {
+  transform:translateX(10px) scale(.985);
+  transform-origin:right center;
+  background:color-mix(in srgb,var(--tg-theme-secondary-bg-color,#222) 70%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.dock-search-field.visible {
+  transform:translateX(0) scale(1);
+}
+@media(prefers-reduced-motion:reduce) {
+  .dock-search-wrap .dock-search { transition:none!important; }
+}
