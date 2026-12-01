@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Star, Tv, UserRound, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
