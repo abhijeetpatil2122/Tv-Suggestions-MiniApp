@@ -2004,3 +2004,13 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 @media(prefers-reduced-motion:reduce) {
   .bottom-dock,.bottom-nav,.dock-search-wrap,.dock-search-field,.dock-search { transition:none!important; }
 }
+
+
+.bottom-dock.search-expanded .dock-search-wrap {
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
