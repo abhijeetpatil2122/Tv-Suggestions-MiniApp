@@ -102,6 +102,7 @@ function App() {
   const [error, setError] = useState("");
   const [tmdbReady, setTmdbReady] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<TmdbTitle | null>(null);
+  const [sharingTitleId, setSharingTitleId] = useState<number | null>(null);
   const [sheetClosing, setSheetClosing] = useState(false);
   const [detail, setDetail] = useState<TmdbTitle | null>(null);
   const [related, setRelated] = useState<TmdbTitle[]>([]);
@@ -334,37 +335,43 @@ function App() {
 
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
   const shareTitle = async (item: TmdbTitle) => {
-    const webApp = window.Telegram?.WebApp;
-    if (webApp) {
-      if (webApp.initData && webApp.shareMessage) {
-        try {
-          const response = await fetch("/api/bot/prepare-share", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": webApp.initData },
-            body: JSON.stringify({ type: titleType(item), id: item.id }),
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok || !data?.id) {
-            throw new Error(data?.error || `Share preparation failed (${response.status})`);
-          }
-          webApp.shareMessage(data.id);
-          return;
-        } catch (error) {
-          const reason = error instanceof Error ? error.message : "Unknown share error";
-          console.error("[miniapp:share] prepared share failed:", reason);
-          notify(reason);
-          return;
-        }
-      }
-      notify("Please open this app from @TvSuggBot in Telegram to share titles.");
-      return;
-    }
-    const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
+    if (sharingTitleId !== null) return;
+    setSharingTitleId(item.id);
     try {
-      if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url });
-      else { await navigator.clipboard.writeText(url); notify("Title link copied"); }
-    } catch (error) {
-      if (error instanceof Error && error.name !== "AbortError") notify("Unable to share this title.");
+      const webApp = window.Telegram?.WebApp;
+      if (webApp) {
+        if (webApp.initData && webApp.shareMessage) {
+          try {
+            const response = await fetch("/api/bot/prepare-share", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": webApp.initData },
+              body: JSON.stringify({ type: titleType(item), id: item.id }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data?.id) {
+              throw new Error(data?.error || `Share preparation failed (${response.status})`);
+            }
+            webApp.shareMessage(data.id);
+            return;
+          } catch (error) {
+            const reason = error instanceof Error ? error.message : "Unknown share error";
+            console.error("[miniapp:share] prepared share failed:", reason);
+            notify(reason);
+            return;
+          }
+        }
+        notify("Please open this app from @TvSuggBot in Telegram to share titles.");
+        return;
+      }
+      const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
+      try {
+        if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url });
+        else { await navigator.clipboard.writeText(url); notify("Title link copied"); }
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") notify("Unable to share this title.");
+      }
+    } finally {
+      setSharingTitleId(current => current === item.id ? null : current);
     }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
@@ -487,8 +494,14 @@ function App() {
 
     <div className={`bottom-dock${page === "settings" ? " settings-hidden" : ""}${searchOpen ? " search-expanded" : ""}`} aria-hidden={page === "settings"}>
       <nav className={`bottom-nav active-${activeTab}`} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
-      <div className="dock-search-wrap">
-        {searchOpen ? <><Search size={20} className="dock-search-icon"/><input ref={searchInputRef} className="dock-search-input" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){setSearchOpen(false);setQuery("");}}} placeholder="Search movies & shows" autoComplete="off" aria-label="Search movies and shows"/>{query && <button className="dock-search-clear" onClick={()=>{setQuery("");searchInputRef.current?.focus();}} aria-label="Clear search"><X size={17}/></button>}<button className="dock-search-close" onClick={()=>{setSearchOpen(false);setQuery("");}} aria-label="Close search"><X size={19}/></button></> : <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),220);}} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>}
+      <div className={`dock-search-wrap${searchOpen ? " expanded" : ""}`}>
+        <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),260);}} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
+        <div className={`dock-search-field${searchOpen ? " visible" : ""}`} aria-hidden={!searchOpen}>
+          <Search size={20} className="dock-search-icon"/>
+          <input ref={searchInputRef} className="dock-search-input" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){setSearchOpen(false);setQuery("");}}} placeholder="Search movies & shows" autoComplete="off" aria-label="Search movies and shows" tabIndex={searchOpen ? 0 : -1}/>
+          {query && <button className="dock-search-clear" onClick={()=>{setQuery("");searchInputRef.current?.focus();}} aria-label="Clear search" tabIndex={searchOpen ? 0 : -1}><X size={17}/></button>}
+          <button className="dock-search-close" onClick={()=>{setSearchOpen(false);setQuery("");}} aria-label="Close search" tabIndex={searchOpen ? 0 : -1}><X size={19}/></button>
+        </div>
       </div>
     </div>
 
@@ -553,7 +566,7 @@ function App() {
         const trailer = detail?.videos?.results?.find(video=>video.site==="YouTube" && video.type==="Trailer" && !!video.key);
         return trailer ? <a className="trailer-link" href={"https://www.youtube.com/watch?v="+trailer.key} target="_blank" rel="noreferrer"><Play size={15} fill="currentColor"/> Watch trailer</a> : null;
       })()}
-      <div className="detail-actions"><button className={`sheet-primary ${saved.some(savedItem => savedItem.id === selected.id) ? "is-saved" : ""}`} onClick={()=>toggleSaved(selected)}>{saved.some(savedItem => savedItem.id === selected.id) ? <BookmarkCheck size={16}/> : <Bookmark size={16}/>}{saved.some(savedItem => savedItem.id === selected.id)?"In watchlist":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Send size={16}/> Share</button></div>
+      <div className="detail-actions"><button className={`sheet-primary ${saved.some(savedItem => savedItem.id === selected.id) ? "is-saved" : ""}`} onClick={()=>toggleSaved(selected)}>{saved.some(savedItem => savedItem.id === selected.id) ? <BookmarkCheck size={16}/> : <Bookmark size={16}/>}{saved.some(savedItem => savedItem.id === selected.id)?"In watchlist":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)} disabled={sharingTitleId === selected.id} aria-busy={sharingTitleId === selected.id}>{sharingTitleId === selected.id ? <><LoaderCircle size={16} className="share-loading-icon"/> Preparing…</> : <><Send size={16}/> Share</>}</button></div>
       {detailLoading&&<div className="related-loading"><LoaderCircle size={15}/> Loading details…</div>}
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
