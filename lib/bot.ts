@@ -14,19 +14,28 @@ type Response = {
 const API = "https://api.telegram.org";
 const TMDB = "https://api.themoviedb.org/3";
 const APP_URL = () => (process.env.WEBAPP_URL || "").replace(/\/$/, "");
-const BOT_TOKEN = () => process.env.TELEGRAM_BOT_TOKEN || "";
+const BOT_TOKEN = () => String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
 const clean = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const escapeHtml = (value: unknown) => clean(value, 2000).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 async function telegram(method: string, payload: Record<string, unknown> = {}) {
-  if (!BOT_TOKEN()) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
-  const response = await fetch(`${API}/bot${BOT_TOKEN()}/${method}`, {
+  const token = BOT_TOKEN();
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not configured");
+  const response = await fetch(`${API}/bot${token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  const data = await response.json();
-  if (!response.ok || !data?.ok) throw new Error(data?.description || `Telegram API ${method} failed`);
+  const raw = await response.text();
+  let data: any = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { /* Keep a safe HTTP diagnostic below. */ }
+  if (!response.ok || !data?.ok) {
+    const description = clean(data?.description || raw || `HTTP ${response.status}`, 240);
+    const hint = response.status === 404
+      ? " Check TELEGRAM_BOT_TOKEN in Vercel; Telegram returned 404 for this bot API request."
+      : "";
+    throw new Error(`Telegram API ${method} failed (HTTP ${response.status}): ${description}.${hint}`);
+  }
   return data.result;
 }
 
@@ -209,6 +218,43 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
   const action = forcedAction || pathname[0] || "";
   res.setHeader("Cache-Control", "no-store");
   try {
+    if (action === "health") {
+      if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
+      const token = BOT_TOKEN();
+      const tokenFormatValid = /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token);
+      const webhookSecretConfigured = Boolean(String(process.env.TELEGRAM_WEBHOOK_SECRET || "").trim());
+      const expectedBotUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
+      if (!token) {
+        return res.status(503).json({ ok: false, telegramApi: "not_configured", tokenConfigured: false, tokenFormatValid: false, webhookSecretConfigured, expectedBotUsername: expectedBotUsername || null });
+      }
+      try {
+        const profile = await telegram("getMe");
+        const botUsername = clean(profile?.username, 64);
+        const usernameMatches = !expectedBotUsername || botUsername.toLowerCase() === expectedBotUsername.toLowerCase();
+        return res.status(usernameMatches ? 200 : 409).json({
+          ok: usernameMatches,
+          telegramApi: "connected",
+          tokenConfigured: true,
+          tokenFormatValid,
+          webhookSecretConfigured,
+          botUsername,
+          expectedBotUsername: expectedBotUsername || null,
+          usernameMatches,
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Telegram API verification failed";
+        console.error("[bot:health] Telegram API verification failed", { message, tokenFormatValid });
+        return res.status(502).json({
+          ok: false,
+          telegramApi: "unavailable",
+          tokenConfigured: true,
+          tokenFormatValid,
+          webhookSecretConfigured,
+          error: message,
+          expectedBotUsername: expectedBotUsername || null,
+        });
+      }
+    }
     if (action === "webhook") {
       if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
       const expected = process.env.TELEGRAM_WEBHOOK_SECRET || "";
@@ -244,6 +290,7 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
         user_id: user.id,
         result,
         allow_user_chats: true,
+        allow_bot_chats: true,
         allow_group_chats: true,
         allow_channel_chats: true,
       });
