@@ -14,7 +14,29 @@ type Response = {
 const API = "https://api.telegram.org";
 const TMDB = "https://api.themoviedb.org/3";
 const APP_URL = () => (process.env.WEBAPP_URL || "").replace(/\/$/, "");
-const BOT_TOKEN = () => String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
+const TOKEN_PATTERN = /^\d{5,}:[A-Za-z0-9_-]{20,}$/;
+function normalizeBotToken(value: unknown) {
+  let token = String(value || "").trim().replace(/^["']|["']$/g, "");
+  if (!token) return "";
+  // Accept either the raw BotFather token or a copied Bot API URL/path.
+  const apiUrl = token.match(/^https?:\/\/api\.telegram\.org\/bot([^/?#]+)(?:\/[^?#]*)?$/i);
+  if (apiUrl) token = apiUrl[1];
+  else if (/^bot\d{5,}:/i.test(token)) token = token.slice(3);
+  return token.trim();
+}
+function botTokenInfo() {
+  const telegramToken = normalizeBotToken(process.env.TELEGRAM_BOT_TOKEN);
+  const legacyToken = normalizeBotToken(process.env.BOT_TOKEN);
+  const token = [telegramToken, legacyToken].find(value => TOKEN_PATTERN.test(value)) || telegramToken || legacyToken;
+  return {
+    token,
+    source: TOKEN_PATTERN.test(telegramToken) ? "TELEGRAM_BOT_TOKEN" : TOKEN_PATTERN.test(legacyToken) ? "BOT_TOKEN" : telegramToken ? "TELEGRAM_BOT_TOKEN" : legacyToken ? "BOT_TOKEN" : "none",
+    formatValid: TOKEN_PATTERN.test(token),
+    inputWasApiUrl: /^https?:\/\/api\.telegram\.org\/bot/i.test(String(process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "").trim()),
+    inputHadBotPrefix: /^bot\d{5,}:/i.test(String(process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "").trim()),
+  };
+}
+const BOT_TOKEN = () => botTokenInfo().token;
 const clean = (value: unknown, max = 300) => String(value ?? "").trim().slice(0, max);
 const escapeHtml = (value: unknown) => clean(value, 2000).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -131,7 +153,8 @@ async function validateInitData(initData: string) {
   // In current Telegram clients, "signature" may also be present and must remain
   // in this HMAC data-check-string (it is excluded only for third-party Ed25519 validation).
   params.delete("hash");
-  const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
+  params.sort();
+  const entries = [...params.entries()];
   const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
   const encoder = new TextEncoder();
   const key1 = await crypto.subtle.importKey("raw", encoder.encode("WebAppData"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -236,6 +259,9 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
           telegramApi: "connected",
           tokenConfigured: true,
           tokenFormatValid,
+          tokenSource: tokenInfo.source,
+          tokenInputWasApiUrl: tokenInfo.inputWasApiUrl,
+          tokenInputHadBotPrefix: tokenInfo.inputHadBotPrefix,
           webhookSecretConfigured,
           botUsername,
           expectedBotUsername: expectedBotUsername || null,
@@ -249,6 +275,9 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
           telegramApi: "unavailable",
           tokenConfigured: true,
           tokenFormatValid,
+          tokenSource: tokenInfo.source,
+          tokenInputWasApiUrl: tokenInfo.inputWasApiUrl,
+          tokenInputHadBotPrefix: tokenInfo.inputHadBotPrefix,
           webhookSecretConfigured,
           error: message,
           expectedBotUsername: expectedBotUsername || null,
