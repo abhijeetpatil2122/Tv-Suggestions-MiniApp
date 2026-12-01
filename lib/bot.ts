@@ -76,13 +76,18 @@ function htmlTitle(title: any) {
   const rating = Number(title?.vote_average);
   const ratingLine = Number.isFinite(rating) && rating > 0 ? `\n⭐ <b>${rating.toFixed(1)}/10</b>` : "";
   const tagline = clean(title?.tagline, 140);
-  const overview = escapeHtml(clean(title?.overview, 190));
-  return `🎬 <b>${name}</b>\n<code>${type}${year ? ` · ${year}` : ""}</code>${genres ? `\n${escapeHtml(genres)}` : ""}${ratingLine}${tagline ? `\n\n<i>${escapeHtml(tagline)}</i>` : ""}${overview ? `\n\n${overview}` : ""}\n\n<i>Find your next watch in Movie &amp; TV Suggestions.</i>`;
+  const overview = escapeHtml(clean(title?.overview, 1200));
+  const synopsis = overview ? `\n\n<blockquote expandable>${overview}</blockquote>` : "";
+  return `🎬 <b>${name}</b>\n<code>${type}${year ? ` · ${year}` : ""}</code>${genres ? `\n${escapeHtml(genres)}` : ""}${ratingLine}${tagline ? `\n\n<i>${escapeHtml(tagline)}</i>` : ""}${synopsis}\n\n<i>Find your next watch in Movie &amp; TV Suggestions.</i>`;
 }
 
-function miniAppDeepLink() {
+function miniAppDeepLink(startParam?: string) {
   const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
-  return botUsername ? `https://t.me/${botUsername}?startapp` : APP_URL();
+  const suffix = startParam ? `?startapp=${encodeURIComponent(startParam)}` : "?startapp";
+  return botUsername ? `https://t.me/${botUsername}${suffix}` : APP_URL();
+}
+function miniAppWebAppUrl() {
+  return APP_URL() || "https://tv-suggestions-miniapp.vercel.app";
 }
 
 function resultForTitle(title: any, index = 0) {
@@ -101,7 +106,7 @@ function resultForTitle(title: any, index = 0) {
   const thumbnail = title?.poster_path
     ? `https://image.tmdb.org/t/p/w185${title.poster_path}`
     : title?.backdrop_path ? `https://image.tmdb.org/t/p/w300${title.backdrop_path}` : "";
-  const markup = { inline_keyboard: [[{ text: "Open Mini App", url: miniAppDeepLink() }]] };
+  const markup = { inline_keyboard: [[{ text: "Discover more", url: miniAppDeepLink("discover") }]] };
   if (photo) return {
     type: "photo", id, photo_url: photo, thumbnail_url: thumbnail || photo,
     caption: htmlTitle(title), parse_mode: "HTML", reply_markup: markup,
@@ -173,7 +178,7 @@ async function sendText(chatId: number | string, text: string, replyMarkup?: unk
 }
 
 function appKeyboard() {
-  return { inline_keyboard: [[{ text: "Open Mini App", url: miniAppDeepLink() }]] };
+  return { inline_keyboard: [[{ text: "Open Mini App", web_app: { url: miniAppWebAppUrl() } }]] };
 }
 
 async function handleMessage(message: any) {
