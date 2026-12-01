@@ -81,7 +81,8 @@ function htmlTitle(title: any) {
 }
 
 function miniAppDeepLink() {
-  return APP_URL();
+  const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
+  return botUsername ? `https://t.me/${botUsername}?startapp` : APP_URL();
 }
 
 function resultForTitle(title: any, index = 0) {
@@ -100,7 +101,7 @@ function resultForTitle(title: any, index = 0) {
   const thumbnail = title?.poster_path
     ? `https://image.tmdb.org/t/p/w185${title.poster_path}`
     : title?.backdrop_path ? `https://image.tmdb.org/t/p/w300${title.backdrop_path}` : "";
-  const markup = { inline_keyboard: [[{ text: "Open Mini App", web_app: { url: miniAppDeepLink() } }]] };
+  const markup = { inline_keyboard: [[{ text: "Open Mini App", url: miniAppDeepLink() }]] };
   if (photo) return {
     type: "photo", id, photo_url: photo, thumbnail_url: thumbnail || photo,
     caption: htmlTitle(title), parse_mode: "HTML", reply_markup: markup,
@@ -172,16 +173,14 @@ async function sendText(chatId: number | string, text: string, replyMarkup?: unk
 }
 
 function appKeyboard() {
-  return { inline_keyboard: [[{ text: "Open Mini App", web_app: { url: miniAppDeepLink() } }]] };
+  return { inline_keyboard: [[{ text: "Open Mini App", url: miniAppDeepLink() }]] };
 }
 
 async function handleMessage(message: any) {
   const chatId = message?.chat?.id;
   if (!chatId || message.chat.type !== "private") return;
   const text = clean(message.text, 1000);
-  const [commandRaw, ...rest] = text.split(/\s+/);
-  const command = (commandRaw || "").split("@")[0].toLowerCase();
-  const query = rest.join(" ").trim();
+  const command = (text.split(/\s+/)[0] || "").split("@")[0].toLowerCase();
 
   if (command === "/start") {
     await telegram("setMyCommands", { commands: [{ command: "start", description: "Open the Mini App" }, { command: "help", description: "How to use the Mini App" }], scope: { type: "all_private_chats" } });
