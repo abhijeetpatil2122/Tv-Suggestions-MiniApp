@@ -442,7 +442,8 @@ function App() {
       <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
       {detail?.tagline && <p className="detail-tagline">{detail.tagline}</p>}
       {(() => {
-        const overview = detail?.overview || selected.overview || "Open this title to explore more details.";
+        const overview = detail?.overview || selected.overview;
+        if (!overview?.trim()) return null;
         const expandable = overview.length > 180;
         return <div className={`detail-description ${descriptionExpanded ? "expanded" : ""}`}>
           <p className="detail-summary">{overview}</p>
@@ -450,16 +451,26 @@ function App() {
         </div>;
       })()}
       <div className="detail-metadata">
-        <div><span>Release</span><strong>{(detail?.release_date||detail?.first_air_date||"").slice(0,10)||"—"}</strong></div>
-        <div><span>{titleType(selected)==="movie"?"Runtime":"Seasons"}</span><strong>{titleType(selected)==="movie"?(detail?.runtime?detail.runtime+" min":"—"):(detail?.number_of_seasons?detail.number_of_seasons+" seasons":"—")}</strong></div>
-        <div><span>Language</span><strong>{detail?.original_language?.toUpperCase()||"—"}</strong></div>
+        {(detail?.release_date||detail?.first_air_date) && <div><span>Release</span><strong>{(detail.release_date||detail.first_air_date)!.slice(0,10)}</strong></div>}
+        {titleType(selected)==="movie"
+          ? (detail?.runtime ? <div><span>Runtime</span><strong>{detail.runtime} min</strong></div> : null)
+          : (detail?.number_of_seasons ? <div><span>Seasons</span><strong>{detail.number_of_seasons} seasons</strong></div> : null)}
+        {detail?.original_language && <div><span>Language</span><strong>{detail.original_language.toUpperCase()}</strong></div>}
       </div>
       {detail?.status && <p className="detail-status"><span>Status</span>{detail.status}{titleType(selected)==="tv" && detail.number_of_episodes ? <span className="status-extra">{detail.number_of_episodes} episodes</span> : null}</p>}
       {detail?.created_by?.length ? <p className="detail-credits"><span>{titleType(selected)==="tv"?"Created by":"Creator"}</span> {detail.created_by.slice(0,3).map(person=>person.name).join(", ")}</p> : null}
       {detail?.credits?.crew?.some(person=>person.job==="Director") && <p className="detail-credits"><span>Director</span> {detail.credits.crew.filter(person=>person.job==="Director").slice(0,2).map(person=>person.name).join(", ")}</p>}
       {detail?.networks?.length && titleType(selected)==="tv" ? <p className="detail-credits"><span>Network</span> {detail.networks.slice(0,3).map(network=>network.name).join(", ")}</p> : null}
-      {detail?.credits?.cast?.length ? <><div className="related-title"><span className="eyebrow">CAST</span><h3>Featuring</h3></div><div className="cast-row">{detail.credits.cast.slice(0,10).map(person=><div className="cast-person" key={person.id}>{person.profile_path ? <img src={posterUrl(person.profile_path,"w185")} alt=""/> : <div className="cast-avatar"><UserRound size={18}/></div>}<strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div>)}</div></> : null}
-      {detail?.videos?.results?.find(video=>video.site==="YouTube" && video.type==="Trailer") ? <a className="trailer-link" href={"https://www.youtube.com/watch?v="+detail.videos.results.find(video=>video.site==="YouTube" && video.type==="Trailer")!.key} target="_blank" rel="noreferrer"><Play size={15} fill="currentColor"/> Watch trailer</a> : null}
+      {(() => {
+        const cast = detail?.credits?.cast?.length
+          ? detail.credits.cast
+          : (detail?.aggregate_credits?.cast || []).map(person => ({...person, character: person.roles?.[0]?.character}));
+        return cast.length ? <><div className="related-title"><span className="eyebrow">CAST</span><h3>Featuring</h3></div><div className="cast-row">{cast.slice(0,10).map(person=><div className="cast-person" key={person.id}>{person.profile_path ? <img src={posterUrl(person.profile_path,"w185")} alt=""/> : <div className="cast-avatar"><UserRound size={18}/></div>}<strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div>)}</div></> : null;
+      })()}
+      {(() => {
+        const trailer = detail?.videos?.results?.find(video=>video.site==="YouTube" && video.type==="Trailer" && !!video.key);
+        return trailer ? <a className="trailer-link" href={"https://www.youtube.com/watch?v="+trailer.key} target="_blank" rel="noreferrer"><Play size={15} fill="currentColor"/> Watch trailer</a> : null;
+      })()}
       <div className="detail-actions"><button className={`sheet-primary ${saved.some(savedItem => savedItem.id === selected.id) ? "is-saved" : ""}`} onClick={()=>toggleSaved(selected)}>{saved.some(savedItem => savedItem.id === selected.id) ? <BookmarkCheck size={16}/> : <Bookmark size={16}/>}{saved.some(savedItem => savedItem.id === selected.id)?"In watchlist":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Send size={16}/> Share</button></div>
       {detailLoading&&<div className="related-loading"><LoaderCircle size={15}/> Loading details…</div>}
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
