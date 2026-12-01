@@ -169,7 +169,12 @@ function App() {
     if (!webApp?.onEvent || !webApp.offEvent) return;
     const onShared = () => notify("Title shared");
     const onShareFailed = (event?: any) => {
-      if (event?.error !== "USER_DECLINED") notify("Telegram couldn't share this title");
+      const reason = String(event?.error || "UNKNOWN_ERROR");
+      if (reason === "USER_DECLINED") return;
+      console.error("[miniapp:share] Telegram share failed:", reason);
+      if (reason === "UNSUPPORTED") notify("Your Telegram app does not support native sharing. Update Telegram or use inline search.");
+      else if (reason === "MESSAGE_EXPIRED") notify("Share preview expired. Please tap Share again.");
+      else notify(`Telegram couldn't share this title (${reason}).`);
     };
     webApp.onEvent("shareMessageSent", onShared);
     webApp.onEvent("shareMessageFailed", onShareFailed);
@@ -307,37 +312,46 @@ function App() {
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
   const shareTitle = async (item: TmdbTitle) => {
     const webApp = window.Telegram?.WebApp;
-    if (webApp?.initData && webApp.shareMessage) {
-      try {
-        const response = await fetch("/api/bot/prepare-share", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": webApp.initData },
-          body: JSON.stringify({ type: titleType(item), id: item.id }),
-        });
-        const data = await response.json();
-        if (!response.ok || !data?.id) throw new Error(data?.error || "Unable to prepare this share");
-        webApp.shareMessage(data.id);
-        return;
-      } catch (error) {
-        console.error("Prepared Telegram share failed:", error);
-        if (webApp.switchInlineQuery) {
-          notify("Opening inline search instead");
-          webApp.switchInlineQuery(titleName(item));
+    if (webApp) {
+      if (webApp.initData && webApp.shareMessage) {
+        try {
+          const response = await fetch("/api/bot/prepare-share", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": webApp.initData },
+            body: JSON.stringify({ type: titleType(item), id: item.id }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data?.id) {
+            throw new Error(data?.error || `Share preparation failed (${response.status})`);
+          }
+          webApp.shareMessage(data.id);
+          return;
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : "Unknown share error";
+          console.error("[miniapp:share] prepared share failed:", reason);
+          if (webApp.switchInlineQuery) {
+            notify("Native share unavailable. Opening inline search.");
+            webApp.switchInlineQuery(titleName(item));
+            return;
+          }
+          notify(reason);
           return;
         }
-        notify("Unable to prepare this share. Please try again.");
+      }
+      if (webApp.switchInlineQuery) {
+        webApp.switchInlineQuery(titleName(item));
         return;
       }
-    }
-    if (webApp?.switchInlineQuery) {
-      webApp.switchInlineQuery(titleName(item));
+      notify("Please open this app from @TvSuggBot in Telegram to share titles.");
       return;
     }
     const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
     try {
       if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url });
       else { await navigator.clipboard.writeText(url); notify("Title link copied"); }
-    } catch { /* user dismissed share */ }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") notify("Unable to share this title.");
+    }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
   const resetDiscoverFilters = () => { setDiscoverMedia("all"); setDiscoverGenre("all"); setDiscoverYear(""); setDiscoverLanguage(""); setDiscoverRating("0"); setDiscoverSort("popularity.desc"); };
