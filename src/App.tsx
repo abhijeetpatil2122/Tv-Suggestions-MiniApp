@@ -121,7 +121,16 @@ function App() {
   const loadMoreSentinel = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef(false);
 
-  const telegramUser = (window.Telegram?.WebApp as any)?.initDataUnsafe?.user;
+  const telegramWebApp = window.Telegram?.WebApp as any;
+  const telegramUser = telegramWebApp?.initDataUnsafe?.user;
+  useEffect(() => {
+    const startParam = String(telegramWebApp?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam") || "").toLowerCase();
+    if (startParam === "discover") {
+      setPage("discover");
+      setActiveTab("discover");
+      pageRef.current = "discover";
+    }
+  }, []);
   const closeFilterSheet = useCallback(() => {
     if (!filtersOpen || filtersClosing) return;
     setFiltersClosing(true);
@@ -477,7 +486,7 @@ function App() {
     ><ArrowUp size={23} strokeWidth={2.1}/></button>
 
     <div className={`bottom-dock${page === "settings" ? " settings-hidden" : ""}${searchOpen ? " search-expanded" : ""}`} aria-hidden={page === "settings"}>
-      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <nav className={`bottom-nav active-${activeTab}`} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
       <div className="dock-search-wrap">
         {searchOpen ? <><Search size={20} className="dock-search-icon"/><input ref={searchInputRef} className="dock-search-input" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){setSearchOpen(false);setQuery("");}}} placeholder="Search movies & shows" autoComplete="off" aria-label="Search movies and shows"/>{query && <button className="dock-search-clear" onClick={()=>{setQuery("");searchInputRef.current?.focus();}} aria-label="Clear search"><X size={17}/></button>}<button className="dock-search-close" onClick={()=>{setSearchOpen(false);setQuery("");}} aria-label="Close search"><X size={19}/></button></> : <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),220);}} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>}
       </div>
