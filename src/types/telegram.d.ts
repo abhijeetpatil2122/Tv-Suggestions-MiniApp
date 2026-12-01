@@ -3,6 +3,13 @@ interface TelegramWebApp {
   expand(): void;
   requestFullscreen?(): void;
   close(): void;
+  initData?: string;
+  version?: string;
+  isVersionAtLeast?(version: string): boolean;
+  shareMessage?(preparedMessageId: string): void;
+  switchInlineQuery?(query: string, chooseChatTypes?: string[]): void;
+  onEvent?(eventType: string, eventHandler: (event?: any) => void): void;
+  offEvent?(eventType: string, eventHandler: (event?: any) => void): void;
   themeParams?: Record<string, string>;
   colorScheme?: "light" | "dark";
   isExpanded?: boolean;
