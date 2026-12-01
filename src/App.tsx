@@ -453,8 +453,8 @@ function App() {
       <div className="detail-metadata">
         {(detail?.release_date||detail?.first_air_date) && <div><span>Release</span><strong>{(detail.release_date||detail.first_air_date)!.slice(0,10)}</strong></div>}
         {titleType(selected)==="movie"
-          ? (detail?.runtime ? <div><span>Runtime</span><strong>{detail.runtime} min</strong></div> : null)
-          : (detail?.number_of_seasons ? <div><span>Seasons</span><strong>{detail.number_of_seasons} seasons</strong></div> : null)}
+          ? ((detail?.runtime || detail?.episode_run_time?.[0]) ? <div><span>Runtime</span><strong>{detail.runtime || detail.episode_run_time?.[0]} min</strong></div> : null)
+          : ((detail?.number_of_seasons || detail?.seasons?.filter(season=>season.season_number>0).length) ? <div><span>Seasons</span><strong>{detail.number_of_seasons || detail.seasons?.filter(season=>season.season_number>0).length} seasons</strong></div> : null)}
         {detail?.original_language && <div><span>Language</span><strong>{detail.original_language.toUpperCase()}</strong></div>}
       </div>
       {detail?.status && <p className="detail-status"><span>Status</span>{detail.status}{titleType(selected)==="tv" && detail.number_of_episodes ? <span className="status-extra">{detail.number_of_episodes} episodes</span> : null}</p>}
