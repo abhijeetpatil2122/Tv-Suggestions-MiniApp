@@ -137,11 +137,11 @@ function App() {
   const activeMedia = page === "discover" ? discoverMedia : media;
   const genres = activeMedia === "tv" ? tvGenres : movieGenres;
   const visibleResults = useMemo(() => {
-    const resultMedia = page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
-    const resultGenre = page === "discover" ? discoverGenre : page === "saved" ? "all" : genre;
-    const resultYear = page === "discover" ? discoverYear : page === "saved" ? "" : year;
-    const resultLanguage = page === "discover" ? discoverLanguage : page === "saved" ? "" : language;
-    const resultRating = page === "discover" ? discoverRating : page === "saved" ? "0" : rating;
+    const resultMedia = searchOpen ? media : page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
+    const resultGenre = searchOpen || page === "saved" ? "all" : page === "discover" ? discoverGenre : genre;
+    const resultYear = searchOpen || page === "saved" ? "" : page === "discover" ? discoverYear : year;
+    const resultLanguage = searchOpen || page === "saved" ? "" : page === "discover" ? discoverLanguage : language;
+    const resultRating = searchOpen || page === "saved" ? "0" : page === "discover" ? discoverRating : rating;
     const unique = new Map<number, TmdbTitle>();
     results.forEach(item => unique.set(item.id, item));
     return [...unique.values()].filter(item => item.media_type !== "person").filter(item => resultMedia === "all" || titleType(item) === resultMedia)
@@ -149,7 +149,7 @@ function App() {
       .filter(item => !resultYear || titleYear(item) === resultYear)
       .filter(item => !resultLanguage || item.original_language === resultLanguage)
       .filter(item => Number(item.vote_average || 0) >= Number(resultRating));
-  }, [results, page, media, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating]);
+  }, [results, page, searchOpen, media, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -378,6 +378,7 @@ function App() {
     const handleBack = () => {
       if (filtersOpen) { closeFilterSheet(); return; }
       if (selected) { closeSheet(); return; }
+      if (searchOpen) { setSearchOpen(false); setQuery(""); return; }
       if (pageRef.current === "settings") {
         const returnPage = settingsReturnPage.current;
         openPage(returnPage);
@@ -389,14 +390,14 @@ function App() {
     else backButton.hide();
     backButton.onClick(handleBack);
     return () => backButton.offClick(handleBack);
-  }, [page, selected, filtersOpen, closeSheet, closeFilterSheet]);
+  }, [page, selected, filtersOpen, searchOpen, closeSheet, closeFilterSheet]);
 
   const pageTitle = searchOpen ? "Search results" : page === "saved" ? "Saved titles" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
       <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
-      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1 aria-live="polite" aria-atomic="true"><span key={page} className={`brand-title-motion brand-title-${pageMotion}`}>{page === "home" ? "Suggestions" : page === "discover" ? "Discover" : page === "saved" ? "Saved" : page === "settings" ? "Settings" : page === "search" ? "Search" : "Mood picks"}</span></h1></div>
+      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1 aria-live="polite" aria-atomic="true"><span key={page} className={`brand-title-motion brand-title-${pageMotion}`}>{page === "home" ? "Suggestions" : page === "discover" ? "Discover" : page === "saved" ? "Saved" : page === "settings" ? "Settings" : "Mood picks"}</span></h1></div>
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
