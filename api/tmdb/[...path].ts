@@ -47,7 +47,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } else if (action === "title" && pathname.length >= 3) {
     const type = clean(pathname[1], 10); const id = num(pathname[2], 1, 999999999);
     if (!allowedTypes.has(type) || !id) return res.status(400).json({ error: "Invalid title" });
-    endpoint = `/${type}/${id}`; params.set("append_to_response", "credits,videos");
+    endpoint = `/${type}/${id}`;
+    params.set("append_to_response", type === "tv" ? "credits,aggregate_credits,videos" : "credits,videos");
+    // Include English and language-neutral trailers even when the title language differs.
+    params.set("include_video_language", "en,null");
   } else if (action === "similar" && pathname.length >= 3) {
     const type = clean(pathname[1], 10); const id = num(pathname[2], 1, 999999999);
     if (!allowedTypes.has(type) || !id) return res.status(400).json({ error: "Invalid title" });
@@ -78,6 +81,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const data = await response.json();
     if (!response.ok) return res.status(response.status >= 500 ? 502 : response.status).json({ error: data?.status_message || "TMDB request failed", tmdbStatusCode: data?.status_code, httpStatus: response.status });
+
+    // Keep detail data resilient: some TMDB responses omit appended resources.
+    // Fetch only missing resources, then merge them into the normal detail shape.
+    if (action === "title") {
+      const type = clean(pathname[1], 10);
+      const id = num(pathname[2], 1, 999999999);
+      if (type && id) {
+        const missing: string[] = [];
+        if (!data?.credits?.cast?.length && !data?.aggregate_credits?.cast?.length) missing.push("credits");
+        if (!data?.videos?.results?.length) missing.push("videos");
+        if (missing.length) {
+          const extra = await Promise.all(missing.map(async resource => {
+            try {
+              const extraUrl = new URL(`${BASE}/${type}/${id}/${resource}`);
+              extraUrl.searchParams.set("language", "en-US");
+              if (resource === "videos") extraUrl.searchParams.set("include_video_language", "en,null");
+              const extraResponse = await fetch(extraUrl, readToken
+                ? { headers: { Authorization: `Bearer ${readToken}`, Accept: "application/json" } }
+                : { headers: { Accept: "application/json" } });
+              if (!extraResponse.ok) return null;
+              return { resource, value: await extraResponse.json() };
+            } catch { return null; }
+          }));
+          for (const item of extra) {
+            if (item?.resource === "credits") data.credits = item.value;
+            if (item?.resource === "videos") data.videos = item.value;
+          }
+        }
+      }
+    }
     return res.status(200).json(data);
   } catch {
     return res.status(502).json({ error: "Unable to reach TMDB right now" });
