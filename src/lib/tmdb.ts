@@ -40,4 +40,4 @@ export const posterUrl = (path?: string | null, size = "w500") => path ? `https:
 export const titleName = (item: TmdbTitle) => item.title || item.name || item.original_title || item.original_name || "Untitled";
 export const titleYear = (item: TmdbTitle) => (item.release_date || item.first_air_date || "").slice(0, 4);
 export const titleType = (item: TmdbTitle): MediaType => item.media_type === "tv" || (!item.media_type && !item.title) ? "tv" : "movie";
-export const genreNames = (item: TmdbTitle, genres: Genre[]) => (item.genre_ids || item.genres?.map(g => g.id) || []).map(id => genres.find(g => g.id === id)?.name).filter(Boolean).slice(0, 3);
+export const genreNames = (item: TmdbTitle, genres: Genre[]) => item.genres?.length ? item.genres.map(g => g.name).slice(0, 3) : (item.genre_ids || []).map(id => genres.find(g => g.id === id)?.name).filter(Boolean).slice(0, 3);
