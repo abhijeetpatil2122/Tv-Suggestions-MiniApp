@@ -137,7 +137,7 @@ function App() {
   const activeMedia = page === "discover" ? discoverMedia : media;
   const genres = activeMedia === "tv" ? tvGenres : movieGenres;
   const visibleResults = useMemo(() => {
-    const resultMedia = searchOpen ? media : page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
+    const resultMedia = searchOpen ? page === "discover" ? discoverMedia : media : page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
     const resultGenre = searchOpen || page === "saved" ? "all" : page === "discover" ? discoverGenre : genre;
     const resultYear = searchOpen || page === "saved" ? "" : page === "discover" ? discoverYear : year;
     const resultLanguage = searchOpen || page === "saved" ? "" : page === "discover" ? discoverLanguage : language;
@@ -197,7 +197,8 @@ function App() {
     try {
       let data;
       if (mode === "search" && query.trim()) {
-        data = await tmdb.search(query.trim(), media === "all" ? "multi" : media, nextPage);
+        const searchMedia = page === "discover" ? discoverMedia : media;
+        data = await tmdb.search(query.trim(), searchMedia === "all" ? "multi" : searchMedia, nextPage);
       } else if (mode === "saved") { setResults(savedRef.current); setTotalPages(1); setPageNum(1); setLoading(false); return;
       } else if (mode === "discover" || mode === "mood") {
         const selectedMedia = mode === "discover" ? discoverMedia : media;
@@ -231,7 +232,7 @@ function App() {
       const message = e instanceof Error ? e.message : "Unable to load recommendations";
       setError(message);
       setTmdbReady(message.includes("TMDB is not configured") ? false : tmdbReady);
-      const fallbackMedia = mode === "discover" ? discoverMedia : media;
+      const fallbackMedia = mode === "discover" || (mode === "search" && page === "discover") ? discoverMedia : media;
       const local = demoTitles.filter(item => fallbackMedia === "all" || titleType(item) === fallbackMedia).filter(item => mode !== "search" || titleName(item).toLowerCase().includes(query.toLowerCase()) || (item.overview || "").toLowerCase().includes(query.toLowerCase())).filter(item => !mood || (item.genre_ids || []).some(id => mood.genres.includes(id)));
       if (!append) setResults(local);
       setTotalPages(append ? totalPages : 1); if (!append) setPageNum(1);
