@@ -1710,20 +1710,16 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 .detail-sheet:not(.filter-detail-sheet)::-webkit-scrollbar { display:none; }
 .detail-description { margin:12px 0 15px; }
 .detail-summary {
-  display:-webkit-box;
+  display:block;
+  max-height:6.4em;
   overflow:hidden;
   margin:0;
   color:var(--tg-theme-subtitle-text-color,var(--tg-theme-hint-color));
   font-size:12px;
   line-height:1.6;
-  -webkit-line-clamp:4;
-  -webkit-box-orient:vertical;
+  transition:max-height 320ms ease;
 }
-.detail-description.expanded .detail-summary {
-  display:block;
-  overflow:visible;
-  -webkit-line-clamp:unset;
-}
+.detail-description.expanded .detail-summary { max-height:1000px; }
 .description-toggle {
   display:inline-flex;
   margin-top:4px;
