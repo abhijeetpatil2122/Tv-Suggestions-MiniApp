@@ -42,54 +42,60 @@ The proxy validates supported route types and query values, uses TMDB's Bearer a
 The bot runs as Vercel Functions in this same project. Set these Vercel environment variables for **Production**:
 
 - `TELEGRAM_BOT_TOKEN` — token from @BotFather (keep it server-side).
-- `TELEGRAM_BOT_USERNAME` — bot username without the @ sign.
+- `TELEGRAM_BOT_USERNAME` — bot username without the @ sign (currently `TvSuggBot`).
 - `TELEGRAM_WEBHOOK_SECRET` — a random 32+ character secret using only letters, numbers, underscores or hyphens. Telegram sends it in the `X-Telegram-Bot-Api-Secret-Token` header.
-- `WEBHOOK_SETUP_SECRET` — a separate random secret used to protect the setup/status endpoints.
 - `WEBAPP_URL` — `https://tv-suggestions-miniapp.vercel.app`.
 - `WEBHOOK_BASE_URL` — same production URL (optional; defaults to `WEBAPP_URL`).
 - `TMDB_API_READ_ACCESS_TOKEN` — already required by the Mini App and also used for inline search and share cards.
 
-Generate secrets in Termux with `openssl rand -hex 32`. Never use the bot token as either webhook secret. Add the variables in Vercel → Project → Settings → Environment Variables, select Production, then redeploy.
+`WEBHOOK_SETUP_SECRET` is no longer required for initial setup. The recommended setup uses Telegram's Bot API directly from Termux, so the protected Vercel setup endpoint is not involved. Keep all secrets private and never commit them.
 
 ### BotFather setup
 
-1. Open @BotFather and select this bot.
+1. Open @BotFather and select @TvSuggBot.
 2. Run `/setinline` and use the placeholder: `Search movies and TV shows...`.
-3. Run `/setcommands` (the setup endpoint also installs these commands automatically):
+3. The setup script installs these bot commands automatically:
    - `start` — Open movie and TV discovery
    - `discover` — Open the Mini App
    - `search` — Search for a movie or series
    - `help` — How to use the bot
-4. The Mini App menu button is set to **Discover** by the setup endpoint. You can also configure it manually with @BotFather → Bot Settings → Menu Button if needed.
+4. The setup script configures the Discover menu button.
 
-### Register and verify the webhook
+### Register and verify the webhook (recommended)
 
-After deploying with the environment variables set, call the protected setup endpoint once. Replace `YOUR_SETUP_SECRET` with the value stored in `WEBHOOK_SETUP_SECRET`:
-
-```bash
-curl -X POST https://tv-suggestions-miniapp.vercel.app/api/bot/set-webhook \\
-  -H "X-Setup-Secret: YOUR_SETUP_SECRET"
-```
-
-The endpoint registers `/api/bot/webhook`, sets the Telegram secret-token header, installs bot commands and configures the Discover menu button. It returns the bot username and webhook URL on success.
-
-Check the connection:
+The webhook is registered directly with Telegram. From Termux, run:
 
 ```bash
-curl https://tv-suggestions-miniapp.vercel.app/api/bot/status \\
-  -H "X-Setup-Secret: YOUR_SETUP_SECRET"
+bash scripts/register-webhook.sh
 ```
 
-The status response includes the registered URL, pending update count and Telegram's last webhook error, if any. Keep the setup secret private.
+Enter the bot token from @BotFather and the exact `TELEGRAM_WEBHOOK_SECRET` value configured in Vercel Production when prompted. The script calls Telegram's `setWebhook`, `setMyCommands`, `setChatMenuButton`, and `getWebhookInfo` methods. It does not send either secret to this repository or expose them in command-line arguments.
+
+The production webhook URL is:
+
+```
+https://tv-suggestions-miniapp.vercel.app/api/bot/webhook
+```
+
+The expected `getWebhookInfo` response has that URL, `allowed_updates` containing `message` and `inline_query`, and no `last_error_message`.
+
+You can also verify it manually from Termux:
+
+```bash
+read -rsp "Telegram bot token: " BOT_TOKEN
+echo
+curl -sS "https://api.telegram.org/bot${BOT_TOKEN}/getWebhookInfo"
+unset BOT_TOKEN
+```
 
 ### Bot routes
 
 - `POST /api/bot/webhook` — Telegram updates; verifies Telegram's secret-token header.
-- `POST /api/bot/set-webhook` — protected one-time webhook, command and menu-button setup.
-- `GET /api/bot/status` — protected webhook diagnostics.
+- `POST /api/bot/set-webhook` — legacy protected setup endpoint; direct Telegram setup is recommended.
+- `GET /api/bot/status` — legacy protected webhook diagnostics.
 - `POST /api/bot/prepare-share` — validates Telegram Mini App `initData`, loads the authoritative TMDB title, and creates a native prepared inline share.
 
-The bot handles `/start`, `/discover`, `/search`, and `/help`, plus inline queries such as `@YourBot dune`. The detail-sheet Share action uses Bot API `savePreparedInlineMessage` and Telegram WebApp `shareMessage()`; when prepared sharing is unavailable, it falls back to Telegram inline search. Outside Telegram, the browser's native share sheet remains available.
+The bot handles `/start`, `/discover`, `/search`, and `/help`, plus inline queries such as `@TvSuggBot dune`. The detail-sheet Share action uses Bot API `savePreparedInlineMessage` and Telegram WebApp `shareMessage()`; when prepared sharing is unavailable, it falls back to Telegram inline search. Outside Telegram, the browser's native share sheet remains available.
 
 Prepared share requests are authenticated against Telegram's signed `initData`; do not trust `initDataUnsafe` for server authorization.
 
