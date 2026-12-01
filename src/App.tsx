@@ -313,7 +313,7 @@ function App() {
   const shareTitle = async (item: TmdbTitle) => {
     const webApp = window.Telegram?.WebApp;
     if (webApp) {
-      if (webApp.initData && webApp.shareMessage && webApp.isVersionAtLeast?.("8.0")) {
+      if (webApp.initData && webApp.shareMessage) {
         try {
           const response = await fetch("/api/bot/prepare-share", {
             method: "POST",
