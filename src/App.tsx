@@ -3,7 +3,7 @@ import { ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight,
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
-type Page = "home" | "search" | "discover" | "mood" | "saved" | "settings";
+type Page = "home" | "discover" | "mood" | "saved" | "settings";
 type Mood = { label: string; emoji: string; genres: number[]; description: string };
 const moods: Mood[] = [
   { label: "Mind-bending", emoji: "🌀", genres: [878,9648,53], description: "Twists, mysteries and stories that stay with you" },
@@ -73,7 +73,8 @@ function App() {
   const [pageMotion, setPageMotion] = useState<"forward" | "backward">("forward");
   const [activeTab, setActiveTab] = useState<Page>("home");
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const startParamHandled = useRef(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const settingsReturnPage = useRef<Page>("home");
   const pageRef = useRef<Page>("home");
   pageRef.current = page;
@@ -186,7 +187,7 @@ function App() {
     };
   }, [notify]);
 
-  const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
+  const load = useCallback(async (nextPage = 1, mode: Page | "search" = page, append = false) => {
     if (append) {
       if (loadingMoreRef.current) return;
       loadingMoreRef.current = true;
@@ -239,11 +240,12 @@ function App() {
 
   useEffect(() => {
     if (page === "settings") { setLoading(false); return; }
-    if (page === "saved") { setResults(savedRef.current); setLoading(false); setTotalPages(1); setPageNum(1); return; }
-    if (page === "search" && !query.trim()) { setResults([]); setLoading(false); return; }
-    const timer = window.setTimeout(() => { void load(1, page); }, page === "search" ? 350 : 0);
+    if (searchOpen && !query.trim()) { setResults([]); setLoading(false); setTotalPages(1); setPageNum(1); return; }
+    if (!searchOpen && page === "saved") { setResults(savedRef.current); setLoading(false); setTotalPages(1); setPageNum(1); return; }
+    const mode: Page | "search" = searchOpen ? "search" : page;
+    const timer = window.setTimeout(() => { void load(1, mode); }, searchOpen ? 350 : 0);
     return () => window.clearTimeout(timer);
-  }, [page, query, media, mood, genre, year, language, rating, sort, load]);
+  }, [page, searchOpen, query, media, mood, genre, year, language, rating, sort, load]);
 
   useEffect(() => { localStorage.setItem("paradox-saved", JSON.stringify(saved)); }, [saved]);
   useEffect(() => {
@@ -257,13 +259,13 @@ function App() {
 
   useEffect(() => {
     const node = loadMoreSentinel.current;
-    if (!node || loading || loadingMore || page === "settings" || page === "saved" || pageNum >= totalPages) return;
+    if (!node || loading || loadingMore || page === "settings" || (!searchOpen && page === "saved") || pageNum >= totalPages) return;
     const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) void load(pageNum + 1, page, true);
+      if (entries.some(entry => entry.isIntersecting)) void load(pageNum + 1, searchOpen ? "search" : page, true);
     }, { rootMargin: "420px 0px" });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [page, pageNum, totalPages, loading, loadingMore, load]);
+  }, [page, searchOpen, pageNum, totalPages, loading, loadingMore, load]);
   useEffect(() => {
     if (!selected) { setDetail(null); setRelated([]); setDescriptionExpanded(false); return; }
     setDescriptionExpanded(false);
@@ -296,6 +298,8 @@ function App() {
   }, [page]);
 
   const openPage = (next: Page) => {
+    setSearchOpen(false);
+    setQuery("");
     const currentPage = pageRef.current;
     const mainPages: Page[] = ["home", "discover", "saved"];
     const currentIndex = mainPages.indexOf(currentPage) >= 0 ? mainPages.indexOf(currentPage) : mainPages.indexOf(activeTab);
@@ -309,35 +313,7 @@ function App() {
     setPage(next);
     if (next !== "discover") setFiltersOpen(false);
     if (next !== "mood") setMood(null);
-    if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80);
   };
-
-  useEffect(() => {
-    const webApp = window.Telegram?.WebApp as any;
-    const startParam = String(webApp?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam") || "");
-    if (!startParam || startParamHandled.current) return;
-    startParamHandled.current = true;
-
-    if (startParam === "discover") {
-      openPage("discover");
-      return;
-    }
-    if (startParam === "search") {
-      openPage("search");
-      return;
-    }
-    if (startParam.startsWith("search_")) {
-      const encoded = startParam.slice(7).replace(/-/g, "+").replace(/_/g, "/");
-      try {
-        const padded = encoded + "=".repeat((4 - encoded.length % 4) % 4);
-        const bytes = Uint8Array.from(atob(padded), character => character.charCodeAt(0));
-        setQuery(new TextDecoder().decode(bytes));
-      } catch {
-        setQuery("");
-      }
-      openPage("search");
-    }
-  }, []);
 
   useEffect(() => {
     const updateScrollState = () => setShowScrollTop(window.scrollY > 260);
@@ -415,7 +391,7 @@ function App() {
     return () => backButton.offClick(handleBack);
   }, [page, selected, filtersOpen, closeSheet, closeFilterSheet]);
 
-  const pageTitle = page === "saved" ? "Saved titles" : page === "search" ? "Search" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
+  const pageTitle = searchOpen ? "Search results" : page === "saved" ? "Saved titles" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
@@ -427,7 +403,6 @@ function App() {
     <div key={page} className={["home","discover","saved","settings"].includes(page) ? `page-screen page-screen-${pageMotion}` : "page-screen"}>
     {page === "home" && <section className="home-welcome" aria-label="Welcome"><TgsAnimation src="/animations/tgs/Welcome.tgs" label="Welcome animation" className="tgs-animation welcome-animation" autoplay={pageAnimations}/></section>}
 
-    {page === "search" && <section className="page-intro"><h2>Search anything.</h2><p>Find movies, series and hidden gems.</p></section>}
     {page === "discover" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Discover.tgs" label="Discover animation" className="page-tgs discover-tgs" autoplay={pageAnimations}/></section></>}
     {page === "mood" && <section className="page-intro"><span className="eyebrow">MOOD-BASED PICKS</span><h2>What are you in for?</h2><p>Choose a vibe. We’ll find stories that match.</p></section>}
     {page === "saved" && <><section className="page-animation-header"><TgsAnimation src="/animations/tgs/Saved.tgs" label="Saved collection animation" className="page-tgs saved-tgs" autoplay={pageAnimations}/></section></>}
@@ -460,21 +435,19 @@ function App() {
       </section>
     </section>}
 
-    {page === "search" && <label className="search-field"><Search size={17}/><input id="search-input" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Movie, show or keyword" autoComplete="off"/>{query && <button onClick={()=>setQuery("")} aria-label="Clear search"><X size={16}/></button>}</label>}
-
 
     {page !== "settings" && <div className="settings-content">
-    {page !== "saved" && page !== "discover" && <div className={`media-switch active-${media}`}><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
+    {!searchOpen && page !== "saved" && page !== "discover" && <div className={`media-switch active-${media}`}><button className={media==="all"?"active":""} onClick={()=>setMedia("all")}>All</button><button className={media==="movie"?"active":""} onClick={()=>setMedia("movie")}><Film size={14}/> Movies</button><button className={media==="tv"?"active":""} onClick={()=>setMedia("tv")}><Tv size={14}/> TV shows</button></div>}
 
 
     {page === "mood" && <section className="mood-grid">{moods.map(item=><button key={item.label} className={mood?.label===item.label?"mood-tile selected":"mood-tile"} onClick={()=>{setMood(item);setGenre("all");}}><span className="mood-emoji">{item.emoji}</span><span className="mood-title">{item.label}</span><span className="mood-desc">{item.description}</span><span className="mood-check">{mood?.label===item.label?<Check size={14}/>:<ChevronRight size={14}/>}</span></button>)}</section>}
 
     <div className="section-heading">
-      <div><span className="eyebrow">{page==="saved"?"SAVED TITLES":page==="search"?"SEARCH RESULTS":page==="mood"?"MATCHING YOUR MOOD":page==="discover"?"YOUR DISCOVERY MIX":"TRENDING THIS WEEK"}</span><h3>{pageTitle}</h3></div>
+      <div><span className="eyebrow">{searchOpen?"SEARCH RESULTS":page==="saved"?"SAVED TITLES":page==="mood"?"MATCHING YOUR MOOD":page==="discover"?"YOUR DISCOVERY MIX":"TRENDING THIS WEEK"}</span><h3>{pageTitle}</h3></div>
       <div className="section-heading-actions">{page === "discover" && <button className={`round-button small discover-filter-icon ${[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].some(Boolean)?"has-active-filters":""}`} aria-label="Open filters" onClick={()=>{setFiltersClosing(false);setFiltersOpen(true);}}><ListFilter size={16}/>{[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].filter(Boolean).length>0&&<span className="filter-count">{[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].filter(Boolean).length}</span>}</button>}<button className="round-button small" aria-label="Pick a random title" onClick={pickRandom}><Shuffle size={16}/></button></div>
     </div>
 
-    {page !== "discover" && page !== "mood" && page !== "saved" && <div className="genre-row">{[{id:"all",name:"All" as string},...genres].map(g=><button key={String(g.id)} className={genre===g.id?"active":""} onClick={()=>setGenre(g.id as number|"all")}>{g.name}</button>)}</div>}
+    {!searchOpen && page !== "discover" && page !== "mood" && page !== "saved" && <div className="genre-row">{[{id:"all",name:"All" as string},...genres].map(g=><button key={String(g.id)} className={genre===g.id?"active":""} onClick={()=>setGenre(g.id as number|"all")}>{g.name}</button>)}</div>}
 
     {error && error.toLowerCase().includes("not configured") && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
     {error && !error.toLowerCase().includes("not configured") && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
@@ -484,9 +457,9 @@ function App() {
         <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy" decoding="async"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
       </article>)}</div> :
-      <div className="empty-state">{page !== "saved" && <TgsAnimation src="/animations/tgs/SearchNotFound.tgs" label="No search results" className="tgs-animation not-found-animation"/>}<h3>{page==="saved"?"Your watchlist is empty":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":"Reset filters"}</button></div>}
+      <div className="empty-state">{page !== "saved" && <TgsAnimation src="/animations/tgs/SearchNotFound.tgs" label="No search results" className="tgs-animation not-found-animation"/>}<h3>{page==="saved"?"Your watchlist is empty":searchOpen?"No matches found":"Nothing found this time"}</h3><p>{page==="saved"?"Save titles you want to remember.":searchOpen?"Try another title or keyword.":"Try changing a filter or search phrase."}</p><button onClick={()=>page==="saved"?openPage("home"):searchOpen?(setQuery(""),searchInputRef.current?.focus()):(resetFilters(),setQuery(""),void load(1,"home"))}>{page==="saved"?"Explore titles":searchOpen?"Clear search":"Reset filters"}</button></div>}
 
-    {page !== "saved" && totalPages > pageNum && visibleResults.length > 0 && <div ref={loadMoreSentinel} className="load-more-sentinel" aria-live="polite">
+    {(searchOpen || page !== "saved") && totalPages > pageNum && visibleResults.length > 0 && <div ref={loadMoreSentinel} className="load-more-sentinel" aria-live="polite">
       {loadingMore && <div className="load-more-state"><LoaderCircle size={18} className="load-more-spinner"/><span>Loading more titles…</span></div>}
     </div>}
 
@@ -501,9 +474,11 @@ function App() {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
     ><ArrowUp size={23} strokeWidth={2.1}/></button>
 
-    <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
-      <nav className={"bottom-nav " + (page === "search" ? "active-none" : "active-" + activeTab)} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
-      <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
+    <div className={`bottom-dock${page === "settings" ? " settings-hidden" : ""}${searchOpen ? " search-expanded" : ""}`} aria-hidden={page === "settings"}>
+      <nav className="bottom-nav" aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <div className="dock-search-wrap">
+        {searchOpen ? <><Search size={20} className="dock-search-icon"/><input ref={searchInputRef} className="dock-search-input" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){setSearchOpen(false);setQuery("");}}} placeholder="Search movies & shows" autoComplete="off" aria-label="Search movies and shows"/>{query && <button className="dock-search-clear" onClick={()=>{setQuery("");searchInputRef.current?.focus();}} aria-label="Clear search"><X size={17}/></button>}<button className="dock-search-close" onClick={()=>{setSearchOpen(false);setQuery("");}} aria-label="Close search"><X size={19}/></button></> : <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),220);}} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>}
+      </div>
     </div>
 
 
