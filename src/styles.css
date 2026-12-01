@@ -2045,3 +2045,74 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 @media(prefers-reduced-motion:reduce) {
   .dock-search-wrap .dock-search { transition:none!important; }
 }
+
+
+/* Match every floating dock surface to the scroll-to-top glass treatment. */
+.bottom-nav,
+.dock-search,
+.dock-search-back {
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent);
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 12%,transparent);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.dock-search {
+  position:relative;
+  z-index:3;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent)!important;
+}
+.dock-search-back {
+  flex:0 0 0;
+  width:0;
+  height:50px;
+  min-width:0;
+  display:grid;
+  place-items:center;
+  padding:0;
+  overflow:hidden;
+  border-radius:50%;
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(8px) scale(.88);
+  transition:flex-basis 560ms cubic-bezier(.22,.82,.22,1),width 560ms cubic-bezier(.22,.82,.22,1),opacity 220ms ease,transform 560ms cubic-bezier(.22,.82,.22,1);
+}
+.dock-search-back.visible {
+  flex:0 0 50px;
+  width:50px;
+  opacity:1;
+  pointer-events:auto;
+  transform:translateX(0) scale(1);
+}
+.bottom-dock.search-expanded { gap:10px; }
+.bottom-dock.search-expanded .dock-search-wrap {
+  flex:1 1 0;
+  min-width:0;
+  width:auto;
+}
+.dock-search-field {
+  background:color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent)!important;
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 12%,transparent)!important;
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%);
+  backdrop-filter:blur(16px) saturate(155%);
+}
+.dock-search-close { display:none!important; }
+.dock-search-clear {
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent);
+}
+@media(max-width:380px) {
+  .dock-search-back.visible { flex-basis:46px; width:46px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .dock-search-back { transition:none!important; }
+}
