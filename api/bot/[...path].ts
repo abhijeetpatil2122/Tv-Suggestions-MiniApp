@@ -196,9 +196,9 @@ function jsonBody(req: Request) {
   return {};
 }
 
-export default async function handler(req: Request, res: Response) {
+export async function handleBotRoute(req: Request, res: Response, forcedAction?: string) {
   const pathname = new URL(req.url || "/", "https://app.local").pathname.replace(/^\/api\/bot\/?/, "").split("/").filter(Boolean);
-  const action = pathname[0] || "";
+  const action = forcedAction || pathname[0] || "";
   res.setHeader("Cache-Control", "no-store");
   try {
     if (action === "webhook") {
@@ -270,4 +270,9 @@ export default async function handler(req: Request, res: Response) {
     const status = /authentication|signature|expired|unauthorized/i.test(message) ? 401 : /not found/i.test(message) ? 404 : 502;
     return res.status(status).json({ error: message });
   }
+}
+
+
+export default async function handler(req: Request, res: Response) {
+  return handleBotRoute(req, res);
 }
