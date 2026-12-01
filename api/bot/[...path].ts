@@ -49,7 +49,9 @@ function htmlTitle(title: any) {
 function resultForTitle(title: any, index = 0) {
   const id = `${title.media_type || (title.name ? "tv" : "movie")}-${title.id}-${index}`;
   const poster = title.poster_path ? `https://image.tmdb.org/t/p/w500${title.poster_path}` : "";
-  const markup = { inline_keyboard: [[{ text: "Open Discover", url: APP_URL() }]] };
+  const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
+  const openUrl = botUsername ? "https://t.me/" + botUsername + "?start=discover" : APP_URL();
+  const markup = { inline_keyboard: [[{ text: "Open Discover", url: openUrl }]] };
   if (poster) return {
     type: "photo", id, photo_url: poster, thumbnail_url: `https://image.tmdb.org/t/p/w185${title.poster_path}`,
     caption: htmlTitle(title), parse_mode: "HTML", reply_markup: markup,
@@ -71,7 +73,10 @@ async function tmdbSearch(query: string) {
   url.searchParams.set("include_adult", "false");
   url.searchParams.set("language", "en-US");
   let response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } } : undefined);
-  if (response.status === 401 && token && !key) {
+  if (response.status === 401 && key) {
+    url.searchParams.set("api_key", key);
+    response = await fetch(url);
+  } else if (response.status === 401 && token) {
     url.searchParams.set("api_key", token);
     response = await fetch(url);
   } else if (!token && key) {
@@ -90,7 +95,10 @@ async function tmdbDetail(type: "movie" | "tv", id: number) {
   const url = new URL(`${TMDB}/${type}/${id}`);
   url.searchParams.set("language", "en-US");
   let response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } } : undefined);
-  if (response.status === 401 && token && !key) {
+  if (response.status === 401 && key) {
+    url.searchParams.set("api_key", key);
+    response = await fetch(url);
+  } else if (response.status === 401 && token) {
     url.searchParams.set("api_key", token);
     response = await fetch(url);
   } else if (!token && key) {
@@ -112,7 +120,6 @@ async function validateInitData(initData: string) {
   }
   params.delete("hash");
   params.delete("signature");
-  params.delete("ช");
   const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
   const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
   const encoder = new TextEncoder();
@@ -225,8 +232,8 @@ export default async function handler(req: Request, res: Response) {
       if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
       const setupSecret = process.env.WEBHOOK_SETUP_SECRET || "";
       if (!setupSecret || header(req, "x-setup-secret") !== setupSecret) return res.status(401).json({ error: "Unauthorized setup request" });
-      const base = (process.env.WEBHOOK_BASE_URL || "").replace(/\/$/, "");
-      if (!base || !APP_URL() || !process.env.TELEGRAM_WEBHOOK_SECRET) return res.status(503).json({ error: "Set WEBHOOK_BASE_URL, WEBAPP_URL and TELEGRAM_WEBHOOK_SECRET first" });
+      const base = (process.env.WEBHOOK_BASE_URL || APP_URL()).replace(/\/$/, "");
+      if (!base || !APP_URL() || !process.env.TELEGRAM_WEBHOOK_SECRET) return res.status(503).json({ error: "Set WEBAPP_URL and TELEGRAM_WEBHOOK_SECRET first" });
       const webhookUrl = `${base}/api/bot/webhook`;
       const webhook = await telegram("setWebhook", {
         url: webhookUrl,
