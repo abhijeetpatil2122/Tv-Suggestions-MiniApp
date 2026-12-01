@@ -2258,3 +2258,45 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 .dock-search-icon {
   color: var(--tg-theme-hint-color) !important;
 }
+
+
+/*
+ * Backdrop-filter visibility fix.
+ * The dock had will-change: transform, opacity on its ancestor. A
+ * will-change hint for opacity creates a backdrop root in Chromium/WebView,
+ * preventing child glass surfaces from sampling the poster/page behind it.
+ * Keep transform compositing only and let the actual controls blur the page.
+ */
+.bottom-dock {
+  will-change: transform !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  isolation: auto !important;
+}
+.bottom-nav {
+  isolation: auto !important;
+  background: color-mix(in srgb, var(--tg-theme-text-color) 7%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-theme-text-color) 12%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tg-theme-text-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+}
+.dock-search,
+.dock-search-back,
+.dock-search-field {
+  background: color-mix(in srgb, var(--tg-theme-text-color) 7%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-theme-text-color) 12%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tg-theme-text-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+}
+.dock-search {
+  color: var(--tg-theme-hint-color) !important;
+}
+.dock-search svg {
+  color: inherit !important;
+  stroke: currentColor !important;
+}
+.dock-search.active {
+  color: var(--tg-theme-button-color) !important;
+}
