@@ -7,6 +7,7 @@ export type TmdbTitle = {
   tagline?: string; status?: string;
   created_by?: { id: number; name: string }[]; networks?: { id: number; name: string; logo_path?: string | null }[];
   credits?: { cast?: { id: number; name: string; character?: string; profile_path?: string | null }[]; crew?: { id: number; name: string; job?: string }[] };
+  aggregate_credits?: { cast?: { id: number; name: string; profile_path?: string | null; roles?: { character?: string }[] }[] };
   videos?: { results?: { id: string; key: string; name: string; site: string; type: string; official?: boolean }[] };
   production_countries?: { iso_3166_1: string; name: string }[];
 };
