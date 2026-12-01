@@ -502,6 +502,7 @@ function App() {
         tabIndex={page === "settings" || !searchOpen ? -1 : 0}
         aria-hidden={!searchOpen}
       ><ArrowLeft size={22} strokeWidth={2.1}/></button>
+      <button className={`dock-search-back${searchOpen ? " visible" : ""}`} onClick={()=>{setSearchOpen(false);setQuery("");searchInputRef.current?.blur();}} aria-label="Back to navigation" title="Back" tabIndex={searchOpen ? 0 : -1} aria-hidden={!searchOpen}><ArrowLeft size={22} strokeWidth={2.1}/></button>
       <div className={`dock-search-wrap${searchOpen ? " expanded" : ""}`}>
         <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),260);}} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
         <div className={`dock-search-field${searchOpen ? " visible" : ""}`} aria-hidden={!searchOpen}>
