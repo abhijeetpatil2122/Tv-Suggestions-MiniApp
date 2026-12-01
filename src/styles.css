@@ -2232,3 +2232,29 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
     background: color-mix(in srgb, var(--tg-theme-secondary-bg-color, #17171b) 88%, transparent) !important;
   }
 }
+
+
+/* Exact material match with .dock-scroll-top — no additional dark tint. */
+.bottom-nav,
+.dock-search,
+.dock-search-back,
+.dock-search-field {
+  color: var(--tg-theme-text-color) !important;
+  background: color-mix(in srgb, var(--tg-theme-text-color) 7%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-theme-text-color) 12%, transparent) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--tg-theme-text-color) 10%, transparent) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(155%) !important;
+  backdrop-filter: blur(16px) saturate(155%) !important;
+}
+
+/* Neutral search icon by default; accent only for an explicit active state. */
+.dock-search {
+  color: var(--tg-theme-hint-color) !important;
+}
+.dock-search.active {
+  color: var(--tg-theme-accent-text-color, var(--tg-theme-button-color)) !important;
+  background: color-mix(in srgb, var(--tg-theme-button-color) 16%, transparent) !important;
+}
+.dock-search-icon {
+  color: var(--tg-theme-hint-color) !important;
+}
