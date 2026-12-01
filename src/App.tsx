@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -494,13 +494,20 @@ function App() {
 
     <div className={`bottom-dock${page === "settings" ? " settings-hidden" : ""}${searchOpen ? " search-expanded" : ""}`} aria-hidden={page === "settings"}>
       <nav className={`bottom-nav active-${activeTab}`} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
+      <button
+        className={`dock-search-back${searchOpen ? " visible" : ""}`}
+        aria-label="Back to navigation"
+        title="Back"
+        onClick={()=>{setSearchOpen(false);setQuery("");}}
+        tabIndex={page === "settings" || !searchOpen ? -1 : 0}
+        aria-hidden={!searchOpen}
+      ><ArrowLeft size={22} strokeWidth={2.1}/></button>
       <div className={`dock-search-wrap${searchOpen ? " expanded" : ""}`}>
         <button className="dock-search" aria-label="Search titles" title="Search" onClick={()=>{setSearchOpen(true);window.setTimeout(()=>searchInputRef.current?.focus(),260);}} tabIndex={page === "settings" || searchOpen ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
         <div className={`dock-search-field${searchOpen ? " visible" : ""}`} aria-hidden={!searchOpen}>
           <Search size={20} className="dock-search-icon"/>
           <input ref={searchInputRef} className="dock-search-input" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"){setSearchOpen(false);setQuery("");}}} placeholder="Search movies & shows" autoComplete="off" aria-label="Search movies and shows" tabIndex={searchOpen ? 0 : -1}/>
           {query && <button className="dock-search-clear" onClick={()=>{setQuery("");searchInputRef.current?.focus();}} aria-label="Clear search" tabIndex={searchOpen ? 0 : -1}><X size={17}/></button>}
-          <button className="dock-search-close" onClick={()=>{setSearchOpen(false);setQuery("");}} aria-label="Close search" tabIndex={searchOpen ? 0 : -1}><X size={19}/></button>
         </div>
       </div>
     </div>
