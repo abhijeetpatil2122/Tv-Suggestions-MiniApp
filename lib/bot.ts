@@ -1,5 +1,3 @@
-import { Buffer } from "node:buffer";
-
 type Request = {
   method?: string;
   url?: string;
@@ -82,21 +80,27 @@ function htmlTitle(title: any) {
   return `🎬 <b>${name}</b>\n<code>${type}${year ? ` · ${year}` : ""}</code>${genres ? `\n${escapeHtml(genres)}` : ""}${ratingLine}${tagline ? `\n\n<i>${escapeHtml(tagline)}</i>` : ""}${overview ? `\n\n${overview}` : ""}\n\n<i>Find your next watch in Movie &amp; TV Suggestions.</i>`;
 }
 
-function miniAppDeepLink(startParam = "discover") {
-  const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
-  return botUsername ? `https://t.me/${botUsername}?startapp=${startParam}` : APP_URL();
+function miniAppDeepLink() {
+  return APP_URL();
 }
 
 function resultForTitle(title: any, index = 0) {
   const mediaType = title?.media_type || (title?.name ? "tv" : "movie");
   const id = `${mediaType}-${title.id}-${index}`;
-  const backdrop = title?.backdrop_path ? `https://image.tmdb.org/t/p/w780${title.backdrop_path}` : "";
+  const images = Array.isArray(title?.images?.backdrops) ? title.images.backdrops : [];
+  const localizedBackdrop = [...images].filter((item: any) => item?.file_path && Number(item?.aspect_ratio || 0) >= 1.45)
+    .sort((a: any, b: any) => {
+      const rank = (item: any) => item.iso_639_1 === "en" ? 0 : item.iso_639_1 === "hi" ? 1 : item.iso_639_1 ? 2 : 3;
+      return rank(a) - rank(b) || Number(b.vote_average || 0) - Number(a.vote_average || 0) || Number(b.width || 0) - Number(a.width || 0);
+    })[0];
+  const backdropPath = localizedBackdrop?.file_path || title?.backdrop_path || "";
+  const backdrop = backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : "";
   const poster = title?.poster_path ? `https://image.tmdb.org/t/p/w500${title.poster_path}` : "";
   const photo = backdrop || poster;
   const thumbnail = title?.poster_path
     ? `https://image.tmdb.org/t/p/w185${title.poster_path}`
     : title?.backdrop_path ? `https://image.tmdb.org/t/p/w300${title.backdrop_path}` : "";
-  const markup = { inline_keyboard: [[{ text: "Open Discover", url: miniAppDeepLink("discover") }]] };
+  const markup = { inline_keyboard: [[{ text: "Open Mini App", web_app: { url: miniAppDeepLink() } }]] };
   if (photo) return {
     type: "photo", id, photo_url: photo, thumbnail_url: thumbnail || photo,
     caption: htmlTitle(title), parse_mode: "HTML", reply_markup: markup,
@@ -115,6 +119,8 @@ async function tmdbDetail(type: "movie" | "tv", id: number) {
   if (!token && !key) throw new Error("TMDB API credentials are not configured");
   const url = new URL(`${TMDB}/${type}/${id}`);
   url.searchParams.set("language", "en-US");
+  url.searchParams.set("append_to_response", "images");
+  url.searchParams.set("include_image_language", "en,hi,null");
   let response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } } : undefined);
   if (response.status === 401 && key) {
     url.searchParams.set("api_key", key);
@@ -165,18 +171,8 @@ async function sendText(chatId: number | string, text: string, replyMarkup?: unk
   return telegram("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) });
 }
 
-function appKeyboard(startParam = "discover", buttonText = "Open Discover") {
-  return { inline_keyboard: [[{ text: buttonText, url: miniAppDeepLink(startParam) }]] };
-}
-
-function searchStartParam(query: string) {
-  let safeQuery = "";
-  for (const character of clean(query, 120)) {
-    if (Buffer.byteLength(safeQuery + character, "utf8") > 42) break;
-    safeQuery += character;
-  }
-  const encoded = Buffer.from(safeQuery, "utf8").toString("base64url");
-  return encoded ? `search_${encoded}` : "search";
+function appKeyboard() {
+  return { inline_keyboard: [[{ text: "Open Mini App", web_app: { url: miniAppDeepLink() } }]] };
 }
 
 async function handleMessage(message: any) {
@@ -188,17 +184,10 @@ async function handleMessage(message: any) {
   const query = rest.join(" ").trim();
 
   if (command === "/start") {
+    await telegram("setMyCommands", { commands: [{ command: "start", description: "Open the Mini App" }, { command: "help", description: "How to use the Mini App" }], scope: { type: "all_private_chats" } });
     await sendText(chatId, "<b>Movie &amp; TV Suggestions</b>\n\nFind your next movie or series, explore recommendations, save titles to your watchlist, and share them with friends.", appKeyboard());
   } else if (command === "/help") {
-    await sendText(chatId, "<b>How it works</b>\n\n• Open the Mini App to discover movies and TV series.\n• Use Discover to tailor recommendations with filters.\n• Save titles to your watchlist.\n• Share any title from its details to send a rich Telegram preview.\n• Use <code>/search</code> to search from the Mini App.", appKeyboard());
-  } else if (command === "/search") {
-    const startParam = query ? searchStartParam(query) : "search";
-    const messageText = query
-      ? `Open Search in the Mini App to find <b>${escapeHtml(query)}</b> and browse matching titles.`
-      : "Open Search in the Mini App to find movies and TV series.";
-    await sendText(chatId, messageText, appKeyboard(startParam, "Search in Mini App"));
-  } else {
-    await sendText(chatId, "Use /start to open the Mini App or /help for a quick guide.", appKeyboard());
+    await sendText(chatId, "<b>How it works</b>\n\n• Open the Mini App to discover movies and TV series.\n• Use Discover to tailor recommendations with filters.\n• Save titles to your watchlist.\n• Share any title from its details.", appKeyboard());
   }
 }
 
