@@ -313,7 +313,7 @@ function App() {
   const shareTitle = async (item: TmdbTitle) => {
     const webApp = window.Telegram?.WebApp;
     if (webApp) {
-      if (webApp.initData && webApp.shareMessage) {
+      if (webApp.initData && webApp.shareMessage && webApp.isVersionAtLeast?.("8.0")) {
         try {
           const response = await fetch("/api/bot/prepare-share", {
             method: "POST",
@@ -329,11 +329,6 @@ function App() {
         } catch (error) {
           const reason = error instanceof Error ? error.message : "Unknown share error";
           console.error("[miniapp:share] prepared share failed:", reason);
-          if (webApp.switchInlineQuery) {
-            notify("Native share unavailable. Opening inline search.");
-            webApp.switchInlineQuery(titleName(item));
-            return;
-          }
           notify(reason);
           return;
         }
