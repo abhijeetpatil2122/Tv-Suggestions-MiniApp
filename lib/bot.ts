@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 type Request = {
   method?: string;
   url?: string;
@@ -67,24 +69,36 @@ function header(req: Request, name: string) {
 }
 
 function htmlTitle(title: any) {
-  const type = title?.media_type === "tv" || title?.name ? "Series" : "Movie";
+  const isTv = title?.media_type === "tv" || Boolean(title?.name);
+  const type = isTv ? "TV Series" : "Movie";
   const name = escapeHtml(title?.title || title?.name || "Untitled");
   const date = clean(title?.release_date || title?.first_air_date, 10);
   const year = date ? date.slice(0, 4) : "";
+  const genres = Array.isArray(title?.genres) ? title.genres.map((genre: any) => clean(genre?.name, 32)).filter(Boolean).slice(0, 4).join(" · ") : "";
   const rating = Number(title?.vote_average);
   const ratingLine = Number.isFinite(rating) && rating > 0 ? `\n⭐ <b>${rating.toFixed(1)}/10</b>` : "";
-  const overview = escapeHtml(title?.overview);
-  return `🎬 <b>${name}</b>\n<code>${type}${year ? ` · ${year}` : ""}</code>${ratingLine}${overview ? `\n\n${overview.slice(0, 650)}` : ""}\n\n<i>Discover more on Movie &amp; TV Suggestions</i>`;
+  const tagline = clean(title?.tagline, 140);
+  const overview = escapeHtml(clean(title?.overview, 190));
+  return `🎬 <b>${name}</b>\n<code>${type}${year ? ` · ${year}` : ""}</code>${genres ? `\n${escapeHtml(genres)}` : ""}${ratingLine}${tagline ? `\n\n<i>${escapeHtml(tagline)}</i>` : ""}${overview ? `\n\n${overview}` : ""}\n\n<i>Find your next watch in Movie &amp; TV Suggestions.</i>`;
+}
+
+function miniAppDeepLink(startParam = "discover") {
+  const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
+  return botUsername ? `https://t.me/${botUsername}?startapp=${startParam}` : APP_URL();
 }
 
 function resultForTitle(title: any, index = 0) {
-  const id = `${title.media_type || (title.name ? "tv" : "movie")}-${title.id}-${index}`;
-  const poster = title.poster_path ? `https://image.tmdb.org/t/p/w500${title.poster_path}` : "";
-  const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
-  const openUrl = botUsername ? "https://t.me/" + botUsername + "?start=discover" : APP_URL();
-  const markup = { inline_keyboard: [[{ text: "Open Discover", url: openUrl }]] };
-  if (poster) return {
-    type: "photo", id, photo_url: poster, thumbnail_url: `https://image.tmdb.org/t/p/w185${title.poster_path}`,
+  const mediaType = title?.media_type || (title?.name ? "tv" : "movie");
+  const id = `${mediaType}-${title.id}-${index}`;
+  const backdrop = title?.backdrop_path ? `https://image.tmdb.org/t/p/w780${title.backdrop_path}` : "";
+  const poster = title?.poster_path ? `https://image.tmdb.org/t/p/w500${title.poster_path}` : "";
+  const photo = backdrop || poster;
+  const thumbnail = title?.poster_path
+    ? `https://image.tmdb.org/t/p/w185${title.poster_path}`
+    : title?.backdrop_path ? `https://image.tmdb.org/t/p/w300${title.backdrop_path}` : "";
+  const markup = { inline_keyboard: [[{ text: "Open Discover", url: miniAppDeepLink("discover") }]] };
+  if (photo) return {
+    type: "photo", id, photo_url: photo, thumbnail_url: thumbnail || photo,
     caption: htmlTitle(title), parse_mode: "HTML", reply_markup: markup,
   };
   return {
@@ -93,30 +107,6 @@ function resultForTitle(title: any, index = 0) {
     input_message_content: { message_text: htmlTitle(title), parse_mode: "HTML", disable_web_page_preview: true },
     reply_markup: markup,
   };
-}
-
-async function tmdbSearch(query: string) {
-  const token = process.env.TMDB_API_READ_ACCESS_TOKEN || process.env.TMDB_ACCESS_TOKEN;
-  const key = process.env.TMDB_API_KEY || process.env.TMDB_V3_API_KEY;
-  if (!token && !key) throw new Error("TMDB API credentials are not configured");
-  const url = new URL(`${TMDB}/search/multi`);
-  url.searchParams.set("query", query);
-  url.searchParams.set("include_adult", "false");
-  url.searchParams.set("language", "en-US");
-  let response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" } } : undefined);
-  if (response.status === 401 && key) {
-    url.searchParams.set("api_key", key);
-    response = await fetch(url);
-  } else if (response.status === 401 && token) {
-    url.searchParams.set("api_key", token);
-    response = await fetch(url);
-  } else if (!token && key) {
-    url.searchParams.set("api_key", key);
-    response = await fetch(url);
-  }
-  if (!response.ok) throw new Error("TMDB search failed");
-  const data = await response.json();
-  return (data.results || []).filter((item: any) => ["movie", "tv"].includes(item.media_type)).slice(0, 20);
 }
 
 async function tmdbDetail(type: "movie" | "tv", id: number) {
@@ -175,11 +165,18 @@ async function sendText(chatId: number | string, text: string, replyMarkup?: unk
   return telegram("sendMessage", { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true, ...(replyMarkup ? { reply_markup: replyMarkup } : {}) });
 }
 
-function appKeyboard() {
-  return { inline_keyboard: [
-    [{ text: "Discover movies & series", web_app: { url: APP_URL() } }],
-    [{ text: "Search in any chat", switch_inline_query: "" }],
-  ] };
+function appKeyboard(startParam = "discover", buttonText = "Open Discover") {
+  return { inline_keyboard: [[{ text: buttonText, url: miniAppDeepLink(startParam) }]] };
+}
+
+function searchStartParam(query: string) {
+  let safeQuery = "";
+  for (const character of clean(query, 120)) {
+    if (Buffer.byteLength(safeQuery + character, "utf8") > 42) break;
+    safeQuery += character;
+  }
+  const encoded = Buffer.from(safeQuery, "utf8").toString("base64url");
+  return encoded ? `search_${encoded}` : "search";
 }
 
 async function handleMessage(message: any) {
@@ -189,44 +186,19 @@ async function handleMessage(message: any) {
   const [commandRaw, ...rest] = text.split(/\s+/);
   const command = (commandRaw || "").split("@")[0].toLowerCase();
   const query = rest.join(" ").trim();
-  if (command === "/start" || command === "/discover") {
-    const welcome = command === "/start"
-      ? "Welcome to <b>Movie &amp; TV Suggestions</b>!\n\nDiscover movies and series, explore details, build your watchlist, and share titles directly to any Telegram chat."
-      : "Open the Mini App to explore movies and series.";
-    await sendText(chatId, welcome, appKeyboard());
-  } else if (command === "/help") {
-    const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
-    const inlineHint = botUsername ? "<code>@" + botUsername + " title</code>" : "this bot's username followed by a title";
-    await sendText(chatId, "<b>How to use this bot</b>\n\n• Tap <b>Discover movies &amp; series</b> to open the Mini App.\n• Save titles to your watchlist.\n• Share a title using its native Telegram share preview.\n• Type " + inlineHint + " in any chat to find and share movies or series.\n• Use <code>/search title</code> here for an inline search shortcut.", appKeyboard());
-  } else if (command === "/search") {
-    await sendText(chatId, query ? `Search for <b>${escapeHtml(query)}</b> in any chat:` : "Start an inline search in any chat:", {
-      inline_keyboard: [[{ text: "Search titles", switch_inline_query_current_chat: query }]],
-    });
-  } else {
-    await sendText(chatId, "Use /start to open Discover or /help to see how to share titles.", appKeyboard());
-  }
-}
 
-async function handleInlineQuery(inlineQuery: any) {
-  const query = clean(inlineQuery?.query, 100);
-  try {
-    const titles = query.length >= 2 ? await tmdbSearch(query) : [];
-    const results = titles.map((title: any, index: number) => resultForTitle(title, index));
-    await telegram("answerInlineQuery", {
-      inline_query_id: inlineQuery.id,
-      results,
-      cache_time: query.length >= 2 ? 45 : 5,
-      is_personal: true,
-      ...(results.length === 0 ? { switch_pm_text: "Open Discover", switch_pm_parameter: "discover" } : {}),
-    });
-  } catch (error) {
-    console.error("[bot:inline-query] failed", error instanceof Error ? error.message : error);
-    try {
-      await telegram("answerInlineQuery", { inline_query_id: inlineQuery.id, results: [], cache_time: 5, is_personal: true, switch_pm_text: "Open Discover", switch_pm_parameter: "discover" });
-    } catch (answerError) {
-      console.error("[bot:inline-query] fallback answer failed", answerError instanceof Error ? answerError.message : answerError);
-      throw answerError;
-    }
+  if (command === "/start") {
+    await sendText(chatId, "<b>Movie &amp; TV Suggestions</b>\n\nFind your next movie or series, explore recommendations, save titles to your watchlist, and share them with friends.", appKeyboard());
+  } else if (command === "/help") {
+    await sendText(chatId, "<b>How it works</b>\n\n• Open the Mini App to discover movies and TV series.\n• Use Discover to tailor recommendations with filters.\n• Save titles to your watchlist.\n• Share any title from its details to send a rich Telegram preview.\n• Use <code>/search</code> to search from the Mini App.", appKeyboard());
+  } else if (command === "/search") {
+    const startParam = query ? searchStartParam(query) : "search";
+    const messageText = query
+      ? `Open Search in the Mini App to find <b>${escapeHtml(query)}</b> and browse matching titles.`
+      : "Open Search in the Mini App to find movies and TV series.";
+    await sendText(chatId, messageText, appKeyboard(startParam, "Search in Mini App"));
+  } else {
+    await sendText(chatId, "Use /start to open the Mini App or /help for a quick guide.", appKeyboard());
   }
 }
 
@@ -298,9 +270,6 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
         const commandText = clean(update.message.text, 80).split(/\\s+/)[0] || "(non-text message)";
         console.info("[bot:webhook] message received", { chatType: update.message.chat?.type || "unknown", command: commandText.split("@")[0] });
         await handleMessage(update.message);
-      } else if (update.inline_query) {
-        console.info("[bot:webhook] inline query received", { queryLength: clean(update.inline_query.query, 100).length });
-        await handleInlineQuery(update.inline_query);
       } else {
         console.info("[bot:webhook] unsupported update", { updateType: Object.keys(update).find(key => key !== "update_id") || "unknown" });
       }

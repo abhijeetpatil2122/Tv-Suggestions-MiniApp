@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -72,6 +72,8 @@ function App() {
   const [page, setPage] = useState<Page>("home");
   const [pageMotion, setPageMotion] = useState<"forward" | "backward">("forward");
   const [activeTab, setActiveTab] = useState<Page>("home");
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const startParamHandled = useRef(false);
   const settingsReturnPage = useRef<Page>("home");
   const pageRef = useRef<Page>("home");
   pageRef.current = page;
@@ -309,6 +311,41 @@ function App() {
     if (next !== "mood") setMood(null);
     if (next === "search") setTimeout(() => document.getElementById("search-input")?.focus(), 80);
   };
+
+  useEffect(() => {
+    const webApp = window.Telegram?.WebApp as any;
+    const startParam = String(webApp?.initDataUnsafe?.start_param || new URLSearchParams(window.location.search).get("tgWebAppStartParam") || "");
+    if (!startParam || startParamHandled.current) return;
+    startParamHandled.current = true;
+
+    if (startParam === "discover") {
+      openPage("discover");
+      return;
+    }
+    if (startParam === "search") {
+      openPage("search");
+      return;
+    }
+    if (startParam.startsWith("search_")) {
+      const encoded = startParam.slice(7).replace(/-/g, "+").replace(/_/g, "/");
+      try {
+        const padded = encoded + "=".repeat((4 - encoded.length % 4) % 4);
+        const bytes = Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+        setQuery(new TextDecoder().decode(bytes));
+      } catch {
+        setQuery("");
+      }
+      openPage("search");
+    }
+  }, []);
+
+  useEffect(() => {
+    const updateScrollState = () => setShowScrollTop(window.scrollY > 260);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
+
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
   const shareTitle = async (item: TmdbTitle) => {
     const webApp = window.Telegram?.WebApp;
@@ -332,10 +369,6 @@ function App() {
           notify(reason);
           return;
         }
-      }
-      if (webApp.switchInlineQuery) {
-        webApp.switchInlineQuery(titleName(item));
-        return;
       }
       notify("Please open this app from @TvSuggBot in Telegram to share titles.");
       return;
@@ -459,6 +492,15 @@ function App() {
 
     </div>}
     </div>
+    <button
+      className={showScrollTop && ["home", "discover", "saved"].includes(page) ? "dock-scroll-top visible" : "dock-scroll-top"}
+      aria-label="Scroll to top"
+      title="Scroll to top"
+      aria-hidden={!showScrollTop || !["home", "discover", "saved"].includes(page)}
+      tabIndex={showScrollTop && ["home", "discover", "saved"].includes(page) ? 0 : -1}
+      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+    ><ArrowUp size={23} strokeWidth={2.1}/></button>
+
     <div className={page === "settings" ? "bottom-dock settings-hidden" : "bottom-dock"} aria-hidden={page === "settings"}>
       <nav className={"bottom-nav " + (page === "search" ? "active-none" : "active-" + activeTab)} aria-label="Main navigation">{[[House,"Home","home"],[SlidersHorizontal,"Discover","discover"],[Bookmark,"Saved","saved"]].map(([Icon,label,target]:any)=><button key={label} aria-label={label} title={label} className={activeTab===target ? "current" : ""} onClick={()=>openPage(target)} tabIndex={page === "settings" ? -1 : 0}><Icon size={23} strokeWidth={2.1}/></button>)}</nav>
       <button className={page === "search" ? "dock-search active" : "dock-search"} aria-label="Search titles" title="Search" onClick={()=>openPage("search")} tabIndex={page === "settings" ? -1 : 0}><Search size={23} strokeWidth={2.1}/></button>
