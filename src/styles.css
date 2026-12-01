@@ -1654,3 +1654,8 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   .filter-detail-sheet .settings-group { padding:12px 11px 10px!important; }
   .filter-detail-sheet .filter-grid { gap:11px 8px; }
 }
+
+
+/* Keep the active-filter badge fully outside the filter control instead of clipping it. */
+.discover-filter-icon { overflow:visible!important; }
+.discover-filter-icon .filter-count { z-index:3; top:-7px; right:-7px; }
