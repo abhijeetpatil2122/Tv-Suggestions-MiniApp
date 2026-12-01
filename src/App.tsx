@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Share2, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -414,6 +414,17 @@ function App() {
         <div className="sheet-handle"/>
         <button className="sheet-close round-button" aria-label="Close filters" onClick={closeFilterSheet}><X size={17}/></button>
         <div className="filter-panel-heading"><span className="eyebrow">DISCOVER</span><h2>Refine your picks</h2><p>Choose what you feel like watching.</p></div>
+        {(() => {
+          const activeFilters = [
+            ...(discoverMedia !== "all" ? [{label:discoverMedia === "movie" ? "Movies" : "TV shows", clear:()=>setDiscoverMedia("all")}] : []),
+            ...(discoverGenre !== "all" ? [{label:(discoverMedia === "tv" ? tvGenres : movieGenres).find(g=>g.id===discoverGenre)?.name || "Genre", clear:()=>setDiscoverGenre("all" as const)}] : []),
+            ...(discoverYear ? [{label:discoverYear, clear:()=>setDiscoverYear("")}] : []),
+            ...(discoverLanguage ? [{label:languages.find(l=>l.id===discoverLanguage)?.name || discoverLanguage, clear:()=>setDiscoverLanguage("")}] : []),
+            ...(discoverRating !== "0" ? [{label:discoverRating+"+ rating", clear:()=>setDiscoverRating("0")}] : []),
+            ...(discoverSort !== "popularity.desc" ? [{label:discoverSort==="vote_average.desc"?"Top rated":discoverSort==="primary_release_date.desc"?"Newest first":"Oldest first", clear:()=>setDiscoverSort("popularity.desc")}] : []),
+          ];
+          return activeFilters.length ? <div className="active-filter-summary"><div className="active-filter-summary-head"><span>{activeFilters.length} {activeFilters.length===1?"filter":"filters"} active</span><button onClick={resetDiscoverFilters}>Clear all</button></div><div className="active-filter-chips">{activeFilters.map((filter,index)=><button key={index} onClick={filter.clear}>{filter.label}<X size={12}/></button>)}</div></div> : null;
+        })()}
         <section className="settings-group filter-media-group">
           <div className="settings-group-heading"><span className="eyebrow">CONTENT TYPE</span><h3>Movies &amp; series</h3></div>
           <div className={`media-switch active-${discoverMedia}`}>
@@ -425,11 +436,11 @@ function App() {
         <section className="settings-group filter-options-group">
           <div className="settings-group-heading"><span className="eyebrow">PREFERENCES</span><h3>Fine-tune results</h3></div>
           <div className="filter-grid">
-            <label><span>Genre</span><select value={discoverGenre} onChange={e=>setDiscoverGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{(discoverMedia==="tv"?tvGenres:movieGenres).map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-            <label><span>Year</span><select value={discoverYear} onChange={e=>setDiscoverYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
-            <label><span>Language</span><select value={discoverLanguage} onChange={e=>setDiscoverLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-            <label><span>Minimum rating</span><select value={discoverRating} onChange={e=>setDiscoverRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":r+"+ / 10"}</option>)}</select></label>
-            <label className="filter-sort-field"><span>Sort by</span><select value={discoverSort} onChange={e=>setDiscoverSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Top rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select></label>
+            <label className={discoverGenre!=="all"?"filter-field-active":""}><span>Genre</span><select value={discoverGenre} onChange={e=>setDiscoverGenre(e.target.value==="all"?"all":Number(e.target.value))}><option value="all">Any genre</option>{(discoverMedia==="tv"?tvGenres:movieGenres).map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+            <label className={discoverYear?"filter-field-active":""}><span>Year</span><select value={discoverYear} onChange={e=>setDiscoverYear(e.target.value)}><option value="">Any year</option>{Array.from({length:2026-1970+1},(_,i)=>2026-i).map(y=><option key={y}>{y}</option>)}</select></label>
+            <label className={discoverLanguage?"filter-field-active":""}><span>Language</span><select value={discoverLanguage} onChange={e=>setDiscoverLanguage(e.target.value)}><option value="">Any language</option>{languages.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+            <label className={discoverRating!=="0"?"filter-field-active":""}><span>Minimum rating</span><select value={discoverRating} onChange={e=>setDiscoverRating(e.target.value)}>{["0","5","6","7","7.5","8","8.5","9"].map(r=><option key={r} value={r}>{r==="0"?"Any rating":r+"+ / 10"}</option>)}</select></label>
+            <label className={discoverSort!=="popularity.desc"?"filter-sort-field filter-field-active":"filter-sort-field"}><span>Sort by</span><select value={discoverSort} onChange={e=>setDiscoverSort(e.target.value)}><option value="popularity.desc">Most popular</option><option value="vote_average.desc">Top rated</option><option value="primary_release_date.desc">Newest first</option><option value="primary_release_date.asc">Oldest first</option></select></label>
           </div>
         </section>
         <div className="filter-sheet-footer"><button className="text-button" onClick={resetDiscoverFilters}>Reset all</button><button className="filter-apply" onClick={()=>{setFiltersClosing(false);setFiltersOpen(false);void load(1,"discover");}}>Show results <ChevronRight size={16}/></button></div>
@@ -438,9 +449,22 @@ function App() {
     {selected && <div className={sheetClosing ? "sheet-backdrop closing" : "sheet-backdrop"} onClick={closeSheet}><section className="detail-sheet" onClick={e=>e.stopPropagation()}><div className="sheet-handle"/><button className="sheet-close round-button" aria-label="Close details" onClick={closeSheet}><X size={17}/></button>
       <div className="detail-hero">{posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")&&<img src={posterUrl(detail?.backdrop_path||selected.backdrop_path,"w780")} alt="" />}</div>
       <div className="detail-head"><img src={posterUrl(detail?.poster_path||selected.poster_path)} alt=""/><div><span className="card-meta">{titleYear(detail||selected)||"—"} · {titleType(selected)==="movie"?"Movie":"Series"}</span><h2>{titleName(detail||selected)}</h2><span className="detail-rating"><Star size={13} fill="currentColor"/> {Number((detail||selected).vote_average||0).toFixed(1)} / 10</span><span className="detail-genre">{genreNames(detail||selected,genres).join(" · ")}</span></div></div>
+      {detail?.tagline && <p className="detail-tagline">{detail.tagline}</p>}
       <p className="detail-summary">{detail?.overview||selected.overview||"Open this title to explore more details."}</p>
-      {detail?.runtime && <p className="detail-facts">{detail.runtime} min {detail.number_of_seasons? ` · ${detail.number_of_seasons} seasons`:""}</p>}
-      <div className="detail-actions"><button className="sheet-primary" onClick={()=>toggleSaved(selected)}><Bookmark size={16}/>{saved.some(savedItem => savedItem.id === selected.id)?"Saved":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Share2 size={16}/> Share</button></div>
+      <div className="detail-metadata">
+        <div><span>Release</span><strong>{(detail?.release_date||detail?.first_air_date||"").slice(0,10)||"—"}</strong></div>
+        <div><span>{titleType(selected)==="movie"?"Runtime":"Seasons"}</span><strong>{titleType(selected)==="movie"?(detail?.runtime?detail.runtime+" min":"—"):(detail?.number_of_seasons?detail.number_of_seasons+" seasons":"—")}</strong></div>
+        <div><span>{titleType(selected)==="movie"?"Status":"Episodes"}</span><strong>{titleType(selected)==="movie"?(detail?.status||"—"):(detail?.number_of_episodes?detail.number_of_episodes+" episodes":"—")}</strong></div>
+        <div><span>Language</span><strong>{detail?.original_language?.toUpperCase()||"—"}</strong></div>
+        <div><span>Votes</span><strong>{detail?.vote_count?detail.vote_count.toLocaleString():"—"}</strong></div>
+        {titleType(selected)==="tv" && (detail?.episode_run_time?.[0]||0)>0 && <div><span>Episode length</span><strong>{detail?.episode_run_time?.[0]} min</strong></div>}
+      </div>
+      {detail?.created_by?.length ? <p className="detail-credits"><span>{titleType(selected)==="tv"?"Created by":"Creator"}</span> {detail.created_by.slice(0,3).map(person=>person.name).join(", ")}</p> : null}
+      {detail?.credits?.crew?.some(person=>person.job==="Director") && <p className="detail-credits"><span>Director</span> {detail.credits.crew.filter(person=>person.job==="Director").slice(0,2).map(person=>person.name).join(", ")}</p>}
+      {detail?.networks?.length && titleType(selected)==="tv" ? <p className="detail-credits"><span>Network</span> {detail.networks.slice(0,3).map(network=>network.name).join(", ")}</p> : null}
+      {detail?.credits?.cast?.length ? <><div className="related-title"><span className="eyebrow">CAST</span><h3>Featuring</h3></div><div className="cast-row">{detail.credits.cast.slice(0,10).map(person=><div className="cast-person" key={person.id}>{person.profile_path ? <img src={posterUrl(person.profile_path,"w185")} alt=""/> : <div className="cast-avatar"><UserRound size={18}/></div>}<strong>{person.name}</strong>{person.character && <span>{person.character}</span>}</div>)}</div></> : null}
+      {detail?.videos?.results?.find(video=>video.site==="YouTube" && video.type==="Trailer") ? <a className="trailer-link" href={"https://www.youtube.com/watch?v="+detail.videos.results.find(video=>video.site==="YouTube" && video.type==="Trailer")!.key} target="_blank" rel="noreferrer"><Play size={15} fill="currentColor"/> Watch trailer</a> : null}
+      <div className="detail-actions"><button className="sheet-primary" onClick={()=>toggleSaved(selected)}><Bookmark size={16}/>{saved.some(savedItem => savedItem.id === selected.id)?"Saved":"Add to watchlist"}</button><button className="sheet-secondary" onClick={()=>void shareTitle(selected)}><Send size={16}/> Share</button></div>
       {detailLoading&&<div className="related-loading"><LoaderCircle size={15}/> Loading details…</div>}
       {related.length>0&&<><div className="related-title"><span className="eyebrow">IF YOU LIKED THIS</span><h3>More like this</h3></div><div className="related-row">{related.map(item=><button key={item.id} onClick={()=>setSelected(item)}><img src={posterUrl(item.poster_path,"w342")} alt=""/><span>{titleName(item)}</span></button>)}</div></>}
       <a className="tmdb-link" href={`https://www.themoviedb.org/${titleType(selected)}/${selected.id}`} target="_blank" rel="noreferrer">View on TMDB <ChevronRight size={14}/></a>
