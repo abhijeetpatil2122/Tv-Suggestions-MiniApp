@@ -118,8 +118,10 @@ async function validateInitData(initData: string) {
   if (!receivedHash || !Number.isFinite(authDate) || Math.abs(Date.now() / 1000 - authDate) > 86400) {
     throw new Error("Telegram session is invalid or expired");
   }
+  // Bot-token HMAC validation includes every initData field except "hash".
+  // In current Telegram clients, "signature" may also be present and must remain
+  // in this HMAC data-check-string (it is excluded only for third-party Ed25519 validation).
   params.delete("hash");
-  params.delete("signature");
   const entries = [...params.entries()].sort(([a], [b]) => a.localeCompare(b));
   const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
   const encoder = new TextEncoder();
@@ -163,7 +165,7 @@ async function handleMessage(message: any) {
   } else if (command === "/help") {
     const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
     const inlineHint = botUsername ? "<code>@" + botUsername + " title</code>" : "this bot's username followed by a title";
-    await sendText(chatId, "<b>How to use this bot</b>\\n\\n• Tap <b>Discover movies &amp; series</b> to open the Mini App.\\n• Save titles to your watchlist.\\n• Share a title using its native Telegram share preview.\\n• Type " + inlineHint + " in any chat to find and share movies or series.\\n• Use <code>/search title</code> here for an inline search shortcut.", appKeyboard());
+    await sendText(chatId, "<b>How to use this bot</b>\n\n• Tap <b>Discover movies &amp; series</b> to open the Mini App.\n• Save titles to your watchlist.\n• Share a title using its native Telegram share preview.\n• Type " + inlineHint + " in any chat to find and share movies or series.\n• Use <code>/search title</code> here for an inline search shortcut.", appKeyboard());
   } else if (command === "/search") {
     await sendText(chatId, query ? `Search for <b>${escapeHtml(query)}</b> in any chat:` : "Start an inline search in any chat:", {
       inline_keyboard: [[{ text: "Search titles", switch_inline_query_current_chat: query }]],
@@ -185,8 +187,14 @@ async function handleInlineQuery(inlineQuery: any) {
       is_personal: true,
       ...(results.length === 0 ? { switch_pm_text: "Open Discover", switch_pm_parameter: "discover" } : {}),
     });
-  } catch {
-    await telegram("answerInlineQuery", { inline_query_id: inlineQuery.id, results: [], cache_time: 5, is_personal: true, switch_pm_text: "Open Discover", switch_pm_parameter: "discover" });
+  } catch (error) {
+    console.error("[bot:inline-query] failed", error instanceof Error ? error.message : error);
+    try {
+      await telegram("answerInlineQuery", { inline_query_id: inlineQuery.id, results: [], cache_time: 5, is_personal: true, switch_pm_text: "Open Discover", switch_pm_parameter: "discover" });
+    } catch (answerError) {
+      console.error("[bot:inline-query] fallback answer failed", answerError instanceof Error ? answerError.message : answerError);
+      throw answerError;
+    }
   }
 }
 
@@ -206,8 +214,16 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
       const expected = process.env.TELEGRAM_WEBHOOK_SECRET || "";
       if (!expected || header(req, "x-telegram-bot-api-secret-token") !== expected) return res.status(401).json({ error: "Unauthorized webhook request" });
       const update = jsonBody(req);
-      if (update.message) await handleMessage(update.message);
-      else if (update.inline_query) await handleInlineQuery(update.inline_query);
+      if (update.message) {
+        const commandText = clean(update.message.text, 80).split(/\\s+/)[0] || "(non-text message)";
+        console.info("[bot:webhook] message received", { chatType: update.message.chat?.type || "unknown", command: commandText.split("@")[0] });
+        await handleMessage(update.message);
+      } else if (update.inline_query) {
+        console.info("[bot:webhook] inline query received", { queryLength: clean(update.inline_query.query, 100).length });
+        await handleInlineQuery(update.inline_query);
+      } else {
+        console.info("[bot:webhook] unsupported update", { updateType: Object.keys(update).find(key => key !== "update_id") || "unknown" });
+      }
       return res.status(200).json({ ok: true });
     }
 
@@ -230,43 +246,10 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
       return res.status(200).json({ id: prepared.id, expiration_date: prepared.expiration_date });
     }
 
-    if (action === "set-webhook") {
-      if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-      const setupSecret = process.env.WEBHOOK_SETUP_SECRET || "";
-      if (!setupSecret || header(req, "x-setup-secret") !== setupSecret) return res.status(401).json({ error: "Unauthorized setup request" });
-      const base = (process.env.WEBHOOK_BASE_URL || APP_URL()).replace(/\/$/, "");
-      if (!base || !APP_URL() || !process.env.TELEGRAM_WEBHOOK_SECRET) return res.status(503).json({ error: "Set WEBAPP_URL and TELEGRAM_WEBHOOK_SECRET first" });
-      const webhookUrl = `${base}/api/bot/webhook`;
-      const webhook = await telegram("setWebhook", {
-        url: webhookUrl,
-        secret_token: process.env.TELEGRAM_WEBHOOK_SECRET,
-        allowed_updates: ["message", "inline_query"],
-        drop_pending_updates: false,
-      });
-      const commands = await telegram("setMyCommands", { commands: [
-        { command: "start", description: "Open movie and TV discovery" },
-        { command: "discover", description: "Open the Mini App" },
-        { command: "search", description: "Search for a movie or series" },
-        { command: "help", description: "How to use the bot" },
-      ] });
-      const menu = await telegram("setChatMenuButton", { menu_button: { type: "web_app", text: "Discover", web_app: { url: APP_URL() } } });
-      const me = await telegram("getMe");
-      return res.status(200).json({ ok: true, webhook: Boolean(webhook), commands: Boolean(commands), menuButton: Boolean(menu), bot: { id: me.id, username: me.username }, webhookUrl });
-    }
-
-    if (action === "status") {
-      if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-      const setupSecret = process.env.WEBHOOK_SETUP_SECRET || "";
-      if (!setupSecret || header(req, "x-setup-secret") !== setupSecret) return res.status(401).json({ error: "Unauthorized status request" });
-      const [info, me] = await Promise.all([telegram("getWebhookInfo"), telegram("getMe")]);
-      return res.status(200).json({
-        ok: true, bot: { id: me.id, username: me.username },
-        webhook: { url: info.url, pending_update_count: info.pending_update_count, last_error_date: info.last_error_date, last_error_message: info.last_error_message, max_connections: info.max_connections },
-      });
-    }
     return res.status(404).json({ error: "Unknown bot route" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Bot request failed";
+    console.error("[bot:request] failed", { action, message });
     const status = /authentication|signature|expired|unauthorized/i.test(message) ? 401 : /not found/i.test(message) ? 404 : 502;
     return res.status(status).json({ error: message });
   }
