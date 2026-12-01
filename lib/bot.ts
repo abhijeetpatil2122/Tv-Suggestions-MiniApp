@@ -212,7 +212,11 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
     if (action === "webhook") {
       if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
       const expected = process.env.TELEGRAM_WEBHOOK_SECRET || "";
-      if (!expected || header(req, "x-telegram-bot-api-secret-token") !== expected) return res.status(401).json({ error: "Unauthorized webhook request" });
+      const receivedSecret = header(req, "x-telegram-bot-api-secret-token");
+      if (!expected || receivedSecret !== expected) {
+        console.warn("[bot:webhook] rejected request", { secretConfigured: Boolean(expected), secretHeaderReceived: Boolean(receivedSecret) });
+        return res.status(401).json({ error: "Unauthorized webhook request" });
+      }
       const update = jsonBody(req);
       if (update.message) {
         const commandText = clean(update.message.text, 80).split(/\\s+/)[0] || "(non-text message)";
