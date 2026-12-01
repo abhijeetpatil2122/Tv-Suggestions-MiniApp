@@ -1539,6 +1539,12 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   color:var(--tg-theme-text-color);
   background:var(--tg-theme-section-bg-color,var(--surface));
   border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 8%,transparent);
+  transition:color 180ms ease,background-color 180ms ease,border-color 180ms ease;
+}
+.discover-filter-icon.has-active-filters {
+  color:var(--tg-theme-button-color);
+  border-color:color-mix(in srgb,var(--tg-theme-button-color) 32%,transparent);
+  background:color-mix(in srgb,var(--tg-theme-button-color) 10%,var(--tg-theme-section-bg-color,var(--surface)));
 }
 .discover-filter-icon .filter-count {
   position:absolute;
@@ -1549,9 +1555,9 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   padding:0 4px;
   font-size:9px;
   border:2px solid var(--tg-theme-bg-color);
-  color:var(--tg-theme-text-color);
-  background:var(--tg-theme-section-bg-color,var(--tg-theme-secondary-bg-color,var(--surface)));
-  box-shadow:0 1px 3px rgba(0,0,0,.12);
+  color:var(--tg-theme-button-text-color,#fff);
+  background:var(--tg-theme-button-color);
+  box-shadow:0 1px 3px rgba(0,0,0,.16);
 }
 .filter-backdrop { z-index:40; }
 .filter-detail-sheet {
