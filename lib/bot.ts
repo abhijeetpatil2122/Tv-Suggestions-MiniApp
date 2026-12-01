@@ -243,8 +243,9 @@ export async function handleBotRoute(req: Request, res: Response, forcedAction?:
   try {
     if (action === "health") {
       if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
-      const token = BOT_TOKEN();
-      const tokenFormatValid = /^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token);
+      const tokenInfo = botTokenInfo();
+      const token = tokenInfo.token;
+      const tokenFormatValid = tokenInfo.formatValid;
       const webhookSecretConfigured = Boolean(String(process.env.TELEGRAM_WEBHOOK_SECRET || "").trim());
       const expectedBotUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
       if (!token) {
