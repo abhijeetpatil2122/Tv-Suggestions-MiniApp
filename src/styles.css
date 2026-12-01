@@ -1845,3 +1845,43 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 .dock-search-close { color:var(--tg-theme-text-color); background:color-mix(in srgb,var(--tg-theme-text-color) 10%,transparent); }
 @media(max-width:380px) { .dock-search-wrap { flex-basis:60px; width:60px; height:60px; } .dock-search-wrap .dock-search { flex-basis:60px; } }
 @media(prefers-reduced-motion:reduce) { .bottom-dock,.bottom-nav,.dock-search-wrap { transition:none!important; } }
+
+
+/* Search expansion: suppress the tab track while the dock becomes a single field. */
+.bottom-dock.search-expanded::before {
+  opacity:0;
+  border-color:transparent;
+  box-shadow:none;
+}
+.bottom-dock.search-expanded .bottom-nav::before {
+  opacity:0!important;
+  visibility:hidden;
+}
+.bottom-dock.search-expanded .dock-search-wrap {
+  border:1px solid color-mix(in srgb,var(--tg-theme-text-color) 13%,transparent)!important;
+  outline:0!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.18),inset 0 1px 0 color-mix(in srgb,var(--tg-theme-text-color) 7%,transparent)!important;
+}
+.dock-search-input,
+.dock-search-input:focus,
+.dock-search-input:focus-visible {
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.dock-search-wrap button:focus,
+.dock-search-wrap button:focus-visible {
+  outline:0!important;
+  box-shadow:none!important;
+}
+.bottom-dock.search-expanded .bottom-nav {
+  overflow:hidden;
+  border:0!important;
+  background:transparent!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .bottom-dock.search-expanded::before,
+  .bottom-dock.search-expanded .bottom-nav::before { transition:none!important; }
+}
