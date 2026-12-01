@@ -4,7 +4,7 @@ export type TmdbTitle = {
   overview?: string; poster_path?: string | null; backdrop_path?: string | null; vote_average?: number;
   vote_count?: number; release_date?: string; first_air_date?: string; genre_ids?: number[]; genres?: { id: number; name: string }[];
   popularity?: number; original_language?: string; runtime?: number; episode_run_time?: number[]; number_of_seasons?: number; number_of_episodes?: number;
-  tagline?: string; status?: string;
+  tagline?: string; status?: string; seasons?: { id: number; season_number: number; name?: string }[];
   created_by?: { id: number; name: string }[]; networks?: { id: number; name: string; logo_path?: string | null }[];
   credits?: { cast?: { id: number; name: string; character?: string; profile_path?: string | null }[]; crew?: { id: number; name: string; job?: string }[] };
   aggregate_credits?: { cast?: { id: number; name: string; profile_path?: string | null; roles?: { character?: string }[] }[] };
