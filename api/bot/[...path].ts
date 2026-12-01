@@ -161,7 +161,9 @@ async function handleMessage(message: any) {
       : "Open the Mini App to explore movies and series.";
     await sendText(chatId, welcome, appKeyboard());
   } else if (command === "/help") {
-    await sendText(chatId, "<b>How to use this bot</b>\n\n• Tap <b>Discover movies &amp; series</b> to open the Mini App.\n• Save titles to your watchlist.\n• Share a title using its native Telegram share preview.\n• Use <code>@BOT_USERNAME title</code> in any chat to find and share movies or series.\n• Use <code>/search title</code> here for an inline search shortcut.", appKeyboard());
+    const botUsername = clean(process.env.TELEGRAM_BOT_USERNAME, 64).replace(/^@/, "");
+    const inlineHint = botUsername ? "<code>@" + botUsername + " title</code>" : "this bot's username followed by a title";
+    await sendText(chatId, "<b>How to use this bot</b>\\n\\n• Tap <b>Discover movies &amp; series</b> to open the Mini App.\\n• Save titles to your watchlist.\\n• Share a title using its native Telegram share preview.\\n• Type " + inlineHint + " in any chat to find and share movies or series.\\n• Use <code>/search title</code> here for an inline search shortcut.", appKeyboard());
   } else if (command === "/search") {
     await sendText(chatId, query ? `Search for <b>${escapeHtml(query)}</b> in any chat:` : "Start an inline search in any chat:", {
       inline_keyboard: [[{ text: "Search titles", switch_inline_query_current_chat: query }]],
