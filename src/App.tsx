@@ -164,6 +164,21 @@ function App() {
     if (toastExitTimer.current !== null) window.clearTimeout(toastExitTimer.current);
   }, []);
 
+  useEffect(() => {
+    const webApp = window.Telegram?.WebApp;
+    if (!webApp?.onEvent || !webApp.offEvent) return;
+    const onShared = () => notify("Title shared");
+    const onShareFailed = (event?: any) => {
+      if (event?.error !== "USER_DECLINED") notify("Telegram couldn't share this title");
+    };
+    webApp.onEvent("shareMessageSent", onShared);
+    webApp.onEvent("shareMessageFailed", onShareFailed);
+    return () => {
+      webApp.offEvent?.("shareMessageSent", onShared);
+      webApp.offEvent?.("shareMessageFailed", onShareFailed);
+    };
+  }, [notify]);
+
   const load = useCallback(async (nextPage = 1, mode: Page = page, append = false) => {
     if (append) {
       if (loadingMoreRef.current) return;
@@ -291,8 +306,38 @@ function App() {
   };
   const pickRandom = () => { if (visibleResults.length) setSelected(visibleResults[Math.floor(Math.random() * visibleResults.length)]); else notify("Try loading some titles first"); };
   const shareTitle = async (item: TmdbTitle) => {
+    const webApp = window.Telegram?.WebApp;
+    if (webApp?.initData && webApp.shareMessage) {
+      try {
+        const response = await fetch("/api/bot/prepare-share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": webApp.initData },
+          body: JSON.stringify({ type: titleType(item), id: item.id }),
+        });
+        const data = await response.json();
+        if (!response.ok || !data?.id) throw new Error(data?.error || "Unable to prepare this share");
+        webApp.shareMessage(data.id);
+        return;
+      } catch (error) {
+        console.error("Prepared Telegram share failed:", error);
+        if (webApp.switchInlineQuery) {
+          notify("Opening inline search instead");
+          webApp.switchInlineQuery(titleName(item));
+          return;
+        }
+        notify("Unable to prepare this share. Please try again.");
+        return;
+      }
+    }
+    if (webApp?.switchInlineQuery) {
+      webApp.switchInlineQuery(titleName(item));
+      return;
+    }
     const url = `https://www.themoviedb.org/${titleType(item)}/${item.id}`;
-    try { if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url }); else { await navigator.clipboard.writeText(url); notify("Title link copied"); } } catch { /* user dismissed share */ }
+    try {
+      if (navigator.share) await navigator.share({ title: titleName(item), text: `Check out ${titleName(item)}`, url });
+      else { await navigator.clipboard.writeText(url); notify("Title link copied"); }
+    } catch { /* user dismissed share */ }
   };
   const resetFilters = () => { setGenre("all"); setYear(""); setLanguage(""); setRating("0"); setSort("popularity.desc"); setMood(null); };
   const resetDiscoverFilters = () => { setDiscoverMedia("all"); setDiscoverGenre("all"); setDiscoverYear(""); setDiscoverLanguage(""); setDiscoverRating("0"); setDiscoverSort("popularity.desc"); };
