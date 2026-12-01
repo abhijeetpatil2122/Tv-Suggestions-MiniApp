@@ -2162,3 +2162,73 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   .dock-search-back.visible { flex-basis:50px; width:50px; }
 }
 @media(prefers-reduced-motion:reduce) { .dock-search-back { transition:none!important; } }
+
+
+/* Final shared frosted-glass material: match the scroll-to-top control.
+   Keep a visible tint beneath the blur so the material reads over both
+   bright posters and dark page areas, without hiding the content. */
+.bottom-nav,
+.dock-search,
+.dock-search-back,
+.dock-search-field {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--tg-theme-text-color, #fff) 7%, transparent),
+      color-mix(in srgb, var(--tg-theme-secondary-bg-color, #17171b) 36%, transparent)
+    ) !important;
+  border: 1px solid color-mix(in srgb, var(--tg-theme-text-color, #fff) 15%, transparent) !important;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, .16),
+    inset 0 1px 0 color-mix(in srgb, var(--tg-theme-text-color, #fff) 13%, transparent),
+    inset 0 -1px 0 rgba(0, 0, 0, .08) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+  backdrop-filter: blur(20px) saturate(165%) !important;
+}
+
+.bottom-nav {
+  isolation: auto !important;
+  color: var(--tg-theme-text-color) !important;
+}
+
+.dock-search {
+  color: var(--accent) !important;
+}
+
+.dock-search-back {
+  color: var(--tg-theme-text-color) !important;
+}
+
+.dock-search-field {
+  color: var(--tg-theme-text-color) !important;
+}
+
+/* The search wrapper itself stays visually neutral; the field is the glass. */
+.dock-search-wrap,
+.bottom-dock.search-expanded .dock-search-wrap {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .bottom-nav,
+  .dock-search,
+  .dock-search-back,
+  .dock-search-field {
+    background: color-mix(in srgb, var(--tg-theme-secondary-bg-color, #17171b) 88%, transparent) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .bottom-nav,
+  .dock-search,
+  .dock-search-back,
+  .dock-search-field {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: color-mix(in srgb, var(--tg-theme-secondary-bg-color, #17171b) 88%, transparent) !important;
+  }
+}
