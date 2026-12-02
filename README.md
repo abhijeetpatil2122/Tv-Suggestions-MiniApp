@@ -1,6 +1,6 @@
 # Tv Suggestions Mini App
 
-Telegram Mini App for discovering movies and TV shows, with mood-based suggestions, filters, search and a local watchlist.
+Telegram Mini App for discovering movies and TV shows, with mood-based suggestions, filters, search and a Telegram CloudStorage-backed watchlist.
 
 ## Stack
 - React + TypeScript + Vite
@@ -81,7 +81,7 @@ Prepared share requests are authenticated against Telegram's signed `initData`. 
 - Movie/TV discovery filters (genre, year, language, rating, sort)
 - Mood-based discovery
 - Title details, related recommendations and TMDB links
-- Local persistent watchlist
+- Saved titles stored in Telegram CloudStorage (with localStorage fallback outside Telegram)
 - Random title picker\n- Reusable `TgsAnimation` component for Telegram .tgs stickers (pass a hosted `.tgs` URL)
 - Responsive UI, safe-area spacing, motion-reduced support
 
