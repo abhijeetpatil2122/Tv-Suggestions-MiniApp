@@ -2578,3 +2578,22 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   border-radius:999px !important;
   overflow:hidden;
 }
+
+/* Stabilize the detail-sheet entrance when async title data changes its height.
+   A percentage translate is relative to the sheet's own changing height, which
+   can make the entrance jump when metadata, cast, or recommendations arrive. */
+@keyframes detail-sheet-in-stable {
+  from { transform:translate3d(0,100dvh,0); }
+  to { transform:translate3d(0,0,0); }
+}
+.detail-sheet:not(.filter-detail-sheet) {
+  animation-name:detail-sheet-in-stable !important;
+}
+
+/* Filter values are compact pill controls, matching the other sheet actions. */
+.filter-detail-sheet .filter-grid select {
+  border-radius:999px !important;
+  min-height:46px;
+  padding-left:14px;
+  padding-right:14px;
+}
