@@ -2452,3 +2452,79 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   .settings-contacts .settings-social-link { padding:9px 13px; }
   .settings-contacts .settings-social-link strong { font-size:11px; }
 }
+
+
+/* Settings icon badges share the same muted treatment as personalization rows. */
+.settings-tools .settings-tool-icon,
+.settings-about .settings-info-icon {
+  color:var(--tg-theme-accent-text-color,var(--tg-theme-link-color)) !important;
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 12%,var(--tg-theme-section-bg-color,var(--surface))) !important;
+  border:0 !important;
+}
+.settings-info-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.settings-info-label { display:flex; align-items:center; gap:10px; color:var(--tg-theme-hint-color); }
+.settings-info-icon {
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+}
+.settings-contact-pills {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:12px;
+  width:100%;
+}
+.settings-contact-pills .settings-social-link {
+  min-width:0;
+  min-height:62px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:10px 12px;
+  border:0;
+  border-radius:999px;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 18%,var(--tg-theme-secondary-bg-color,var(--tg-theme-bg-color)));
+  text-decoration:none;
+}
+.settings-contact-pills .settings-link-icon {
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  color:var(--tg-theme-text-color);
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 24%,transparent);
+}
+.settings-contact-pills .settings-social-link>span:nth-child(2) {
+  min-width:0;
+  flex:1;
+  display:grid;
+  gap:4px;
+}
+.settings-contact-pills .settings-social-link small {
+  color:var(--tg-theme-hint-color);
+  font-size:8px;
+  font-weight:750;
+  letter-spacing:.8px;
+}
+.settings-contact-pills .settings-social-link strong {
+  overflow:hidden;
+  color:var(--tg-theme-text-color);
+  font-size:11px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.settings-contact-pills .settings-social-link:active {
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 25%,var(--tg-theme-secondary-bg-color,var(--tg-theme-bg-color)));
+}
+@media(max-width:390px) {
+  .settings-contact-pills { gap:8px; }
+  .settings-contact-pills .settings-social-link { gap:7px; padding:9px 9px; }
+  .settings-contact-pills .settings-social-link strong { font-size:10px; }
+  .settings-contact-pills .settings-link-icon { flex-basis:30px; width:30px; height:30px; }
+}
