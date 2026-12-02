@@ -410,12 +410,12 @@ function App() {
     return () => backButton.offClick(handleBack);
   }, [page, selected, filtersOpen, searchOpen, closeSheet, closeFilterSheet]);
 
-  const pageTitle = searchOpen ? "Search" : page === "saved" ? "Saved titles" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
+  const pageTitle = searchOpen ? "Search results" : page === "saved" ? "Saved titles" : page === "discover" ? "Discover picks" : page === "mood" ? "Find your vibe" : page === "settings" ? "Settings" : media === "tv" ? "TV picks for you" : media === "movie" ? "Movies for you" : "Find your next favorite";
 
   return <main className="app-shell">
     <header className="topbar">
       <div className="brand-mark"><img src="/animations/svg/Logo.svg" alt="" draggable={false} onContextMenu={e=>e.preventDefault()}/></div>
-      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1 aria-live="polite" aria-atomic="true"><span key={page} className={`brand-title-motion brand-title-${pageMotion}`}>{searchOpen ? "Search" : page === "home" ? "Suggestions" : page === "discover" ? "Discover" : page === "saved" ? "Saved" : page === "settings" ? "Settings" : "Mood picks"}</span></h1></div>
+      <div className="brand-copy"><span>MOVIE &amp; TV</span><h1 aria-live="polite" aria-atomic="true"><span key={`${page}-${searchOpen ? "search" : "page"}`} className={`brand-title-motion brand-title-${pageMotion}`}>{searchOpen ? "Search" : page === "home" ? "Suggestions" : page === "discover" ? "Discover" : page === "saved" ? "Saved" : page === "settings" ? "Settings" : "Mood picks"}</span></h1></div>
       <button className="round-button top-search profile-button" aria-label="Open settings" onClick={() => openPage("settings")}>{telegramUser?.photo_url ? <img src={telegramUser.photo_url} alt="" /> : <UserRound size={20}/>}</button>
     </header>
 
@@ -462,7 +462,7 @@ function App() {
     {page === "mood" && <section className="mood-grid">{moods.map(item=><button key={item.label} className={mood?.label===item.label?"mood-tile selected":"mood-tile"} onClick={()=>{setMood(item);setGenre("all");}}><span className="mood-emoji">{item.emoji}</span><span className="mood-title">{item.label}</span><span className="mood-desc">{item.description}</span><span className="mood-check">{mood?.label===item.label?<Check size={14}/>:<ChevronRight size={14}/>}</span></button>)}</section>}
 
     <div className="section-heading">
-      <div><span className="eyebrow">{searchOpen?"SEARCH":page==="saved"?"SAVED TITLES":page==="mood"?"MATCHING YOUR MOOD":page==="discover"?"YOUR DISCOVERY MIX":"TRENDING THIS WEEK"}</span><h3>{pageTitle}</h3></div>
+      <div><span className="eyebrow">{searchOpen?"RESULTS":page==="saved"?"SAVED TITLES":page==="mood"?"MATCHING YOUR MOOD":page==="discover"?"YOUR DISCOVERY MIX":"TRENDING THIS WEEK"}</span><h3>{pageTitle}</h3></div>
       <div className="section-heading-actions">{!searchOpen && page === "discover" && <button className={`round-button small discover-filter-icon ${[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].some(Boolean)?"has-active-filters":""}`} aria-label="Open filters" onClick={()=>{setFiltersClosing(false);setFiltersOpen(true);}}><ListFilter size={16}/>{[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].filter(Boolean).length>0&&<span className="filter-count">{[discoverMedia!=="all",discoverGenre!=="all",!!discoverYear,!!discoverLanguage,discoverRating!=="0",discoverSort!=="popularity.desc"].filter(Boolean).length}</span>}</button>}{visibleResults.length > 0 && (!searchOpen || !!query.trim()) && <button className="round-button small" aria-label="Pick a random title" onClick={pickRandom}><Shuffle size={16}/></button>}</div>
     </div>
 
