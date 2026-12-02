@@ -450,6 +450,39 @@ function App() {
           <div className="settings-info-row"><span>Content provider</span><strong>TMDB</strong></div>
           <div className="settings-info-row"><span>Version</span><strong>0.1</strong></div>
           <p className="settings-footnote">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+          <div className="settings-social-links">
+            <a className="settings-social-link" href="https://t.me/ReligiuosKid" target="_blank" rel="noreferrer">
+              <span className="settings-link-icon"><UserRound size={17}/></span>
+              <span><small>DEVELOPER</small><strong>@ReligiuosKid</strong></span>
+              <ChevronRight size={17}/>
+            </a>
+            <a className="settings-social-link" href="https://t.me/ParadoxBackup" target="_blank" rel="noreferrer">
+              <span className="settings-link-icon"><Send size={17}/></span>
+              <span><small>CHANNEL</small><strong>@ParadoxBackup</strong></span>
+              <ChevronRight size={17}/>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-group settings-tools">
+        <div className="settings-group-heading"><span className="eyebrow">PARADOX ECOSYSTEM</span><h3>More movie tools</h3></div>
+        <div className="settings-tool-list">
+          <a className="settings-tool-row" href="https://t.me/ParadoxPosBot" target="_blank" rel="noreferrer">
+            <span className="settings-tool-icon"><Film size={18}/></span>
+            <span className="settings-tool-copy"><strong>Poster Bot</strong><small>Find and share movie &amp; TV posters</small></span>
+            <span className="settings-tool-handle">@ParadoxPosBot</span><ChevronRight size={17}/>
+          </a>
+          <a className="settings-tool-row" href="https://t.me/imdb0bot" target="_blank" rel="noreferrer">
+            <span className="settings-tool-icon"><Tv size={18}/></span>
+            <span className="settings-tool-copy"><strong>Movie &amp; TV Show Info</strong><small>Look up details about titles</small></span>
+            <span className="settings-tool-handle">@imdb0bot</span><ChevronRight size={17}/>
+          </a>
+          <a className="settings-tool-row" href="https://t.me/ReviewTvBot" target="_blank" rel="noreferrer">
+            <span className="settings-tool-icon"><Star size={18}/></span>
+            <span className="settings-tool-copy"><strong>Review Submit</strong><small>Share your movie &amp; TV reviews</small></span>
+            <span className="settings-tool-handle">@ReviewTvBot</span><ChevronRight size={17}/>
+          </a>
         </div>
       </section>
     </section>}
