@@ -2597,3 +2597,27 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   padding-left:14px;
   padding-right:14px;
 }
+
+
+/* Saved watchlist empty state: use the same transparent page-canvas treatment as Search. */
+.saved-empty-state {
+  padding:18px 10px 28px!important;
+  margin:0!important;
+  gap:3px!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.saved-empty-state h3 {
+  margin:6px 0 3px!important;
+  color:var(--tg-theme-text-color)!important;
+}
+.saved-empty-state p {
+  margin:0 0 15px!important;
+  color:var(--tg-theme-hint-color)!important;
+}
+.saved-empty-animation {
+  width:138px!important;
+  height:138px!important;
+  margin:0 auto 4px!important;
+}
