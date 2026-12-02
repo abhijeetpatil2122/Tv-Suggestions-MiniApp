@@ -2424,3 +2424,31 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 @media(prefers-reduced-motion:reduce) {
   .settings-tool-row,.settings-social-link { transition:none!important; }
 }
+
+
+/* Developer and channel links: standalone rounded pills with the same icon badge treatment as settings rows. */
+.settings-contacts .settings-social-links {
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+  margin-top:0;
+}
+.settings-contacts .settings-social-link {
+  min-height:58px;
+  padding:10px 15px;
+  border-radius:999px;
+  background:var(--tg-theme-section-bg-color,var(--surface));
+  border:1px solid var(--tg-theme-section-separator-color,var(--line));
+}
+.settings-contacts .settings-link-icon {
+  color:var(--tg-theme-accent-text-color,var(--tg-theme-link-color));
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 12%,var(--tg-theme-section-bg-color,var(--surface)));
+  border-radius:12px;
+}
+.settings-contacts .settings-social-link strong { font-size:12px; }
+.settings-contacts .settings-social-link small { font-size:9px; }
+.settings-contacts .settings-social-link>svg { margin-left:4px; }
+@media(max-width:390px) {
+  .settings-contacts .settings-social-link { padding:9px 13px; }
+  .settings-contacts .settings-social-link strong { font-size:11px; }
+}
