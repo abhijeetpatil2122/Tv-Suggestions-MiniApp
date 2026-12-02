@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Command, Film, Heart, House, LoaderCircle, MessageCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Code2, Database, Tag, Film, Heart, House, LoaderCircle, MessageCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -447,27 +447,28 @@ function App() {
       <section className="settings-group settings-about">
         <div className="settings-group-heading"><span className="eyebrow">ABOUT</span><h3>Movie &amp; TV Suggestions</h3></div>
         <div className="settings-about-details">
-          <div className="settings-info-row"><span>Content provider</span><strong>TMDB</strong></div>
-          <div className="settings-info-row"><span>Version</span><strong>0.1</strong></div>
+          <div className="settings-info-row">
+            <span className="settings-info-label"><span className="settings-info-icon"><Database size={15}/></span>Content provider</span>
+            <strong>TMDB</strong>
+          </div>
+          <div className="settings-info-row">
+            <span className="settings-info-label"><span className="settings-info-icon"><Tag size={15}/></span>Version</span>
+            <strong>0.1</strong>
+          </div>
           <p className="settings-footnote">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         </div>
       </section>
 
-      <section className="settings-group settings-contacts">
-        <div className="settings-group-heading"><span className="eyebrow">CONNECT</span><h3>Developer &amp; Channel</h3></div>
-        <div className="settings-social-links">
-          <a className="settings-social-link" href="https://t.me/ReligiousKid" target="_blank" rel="noreferrer">
-            <span className="settings-link-icon"><Command size={17}/></span>
-            <span><small>DEVELOPER</small><strong>@ReligiousKid</strong></span>
-            <ChevronRight size={17}/>
-          </a>
-          <a className="settings-social-link" href="https://t.me/ParadoxBackup" target="_blank" rel="noreferrer">
-            <span className="settings-link-icon"><MessageCircle size={17}/></span>
-            <span><small>CHANNEL</small><strong>@ParadoxBackup</strong></span>
-            <ChevronRight size={17}/>
-          </a>
-        </div>
-      </section>
+      <div className="settings-contact-pills" aria-label="Developer and channel">
+        <a className="settings-social-link" href="https://t.me/ReligiousKid" target="_blank" rel="noreferrer">
+          <span className="settings-link-icon"><Code2 size={17}/></span>
+          <span><small>DEVELOPER</small><strong>@ReligiousKid</strong></span>
+        </a>
+        <a className="settings-social-link" href="https://t.me/ParadoxBackup" target="_blank" rel="noreferrer">
+          <span className="settings-link-icon"><MessageCircle size={17}/></span>
+          <span><small>CHANNEL</small><strong>@ParadoxBackup</strong></span>
+        </a>
+      </div>
 
       <section className="settings-group settings-tools">
         <div className="settings-group-heading"><span className="eyebrow">PARADOX ECOSYSTEM</span><h3>More movie tools</h3></div>
