@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Film, Heart, House, LoaderCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
+import { ArrowLeft, ArrowUp, Bookmark, BookmarkCheck, BookmarkX, Check, Copy, ChevronRight, Command, Film, Heart, House, LoaderCircle, MessageCircle, Search, Shuffle, SlidersHorizontal, ListFilter, Send, Play, Sparkles, Star, Tv, UserRound, X } from "lucide-react";
 import { demoTitles } from "./lib/demo";
 import { genreNames, posterUrl, titleName, titleType, titleYear, tmdb, type Genre, type MediaType, type TmdbTitle } from "./lib/tmdb";
 
@@ -450,18 +450,22 @@ function App() {
           <div className="settings-info-row"><span>Content provider</span><strong>TMDB</strong></div>
           <div className="settings-info-row"><span>Version</span><strong>0.1</strong></div>
           <p className="settings-footnote">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-          <div className="settings-social-links">
-            <a className="settings-social-link" href="https://t.me/ReligiuosKid" target="_blank" rel="noreferrer">
-              <span className="settings-link-icon"><UserRound size={17}/></span>
-              <span><small>DEVELOPER</small><strong>@ReligiuosKid</strong></span>
-              <ChevronRight size={17}/>
-            </a>
-            <a className="settings-social-link" href="https://t.me/ParadoxBackup" target="_blank" rel="noreferrer">
-              <span className="settings-link-icon"><Send size={17}/></span>
-              <span><small>CHANNEL</small><strong>@ParadoxBackup</strong></span>
-              <ChevronRight size={17}/>
-            </a>
-          </div>
+        </div>
+      </section>
+
+      <section className="settings-group settings-contacts">
+        <div className="settings-group-heading"><span className="eyebrow">CONNECT</span><h3>Developer &amp; Channel</h3></div>
+        <div className="settings-social-links">
+          <a className="settings-social-link" href="https://t.me/ReligiousKid" target="_blank" rel="noreferrer">
+            <span className="settings-link-icon"><Command size={17}/></span>
+            <span><small>DEVELOPER</small><strong>@ReligiousKid</strong></span>
+            <ChevronRight size={17}/>
+          </a>
+          <a className="settings-social-link" href="https://t.me/ParadoxBackup" target="_blank" rel="noreferrer">
+            <span className="settings-link-icon"><MessageCircle size={17}/></span>
+            <span><small>CHANNEL</small><strong>@ParadoxBackup</strong></span>
+            <ChevronRight size={17}/>
+          </a>
         </div>
       </section>
 
