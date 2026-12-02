@@ -2528,3 +2528,53 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   .settings-contact-pills .settings-social-link strong { font-size:10px; }
   .settings-contact-pills .settings-link-icon { flex-basis:30px; width:30px; height:30px; }
 }
+
+/* Final settings and detail-action shape alignment. */
+.settings-contact-pills .settings-link-icon {
+  color:var(--tg-theme-accent-text-color,var(--tg-theme-link-color)) !important;
+  background:color-mix(in srgb,var(--tg-theme-hint-color) 12%,var(--tg-theme-section-bg-color,var(--surface))) !important;
+}
+
+/* Each ecosystem bot is its own full-width pill instead of a joined list row. */
+.settings-tool-list {
+  display:grid;
+  gap:10px;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.settings-tool-row,
+.settings-tool-row+.settings-tool-row {
+  min-height:64px;
+  padding:11px 14px;
+  border:1px solid var(--tg-theme-section-separator-color,var(--line));
+  border-radius:999px;
+  background:var(--tg-theme-section-bg-color,var(--surface));
+}
+.settings-tool-row:active {
+  background:color-mix(in srgb,var(--tg-theme-text-color) 8%,var(--tg-theme-section-bg-color,var(--surface)));
+}
+.settings-tool-icon {
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+}
+.settings-tool-copy { gap:3px; }
+.settings-tool-handle { font-size:10px; white-space:nowrap; }
+.settings-tool-row>svg { margin-left:1px; }
+@media(max-width:390px) {
+  .settings-tool-row,.settings-tool-row+.settings-tool-row {
+    min-height:61px;
+    padding:10px 11px;
+  }
+  .settings-tool-icon { flex-basis:34px; width:34px; height:34px; }
+}
+
+/* Detail sheet primary and secondary actions use matching pill corners. */
+.detail-actions .sheet-primary,
+.detail-actions .sheet-secondary {
+  border-radius:999px !important;
+  overflow:hidden;
+}
