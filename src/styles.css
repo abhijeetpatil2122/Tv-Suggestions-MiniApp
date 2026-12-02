@@ -2586,8 +2586,8 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
   from { transform:translate3d(0,100dvh,0); }
   to { transform:translate3d(0,0,0); }
 }
-.detail-sheet:not(.filter-detail-sheet) {
-  animation-name:detail-sheet-in-stable !important;
+.sheet-backdrop:not(.closing) .detail-sheet:not(.filter-detail-sheet) {
+  animation-name:detail-sheet-in-stable;
 }
 
 /* Filter values are compact pill controls, matching the other sheet actions. */
