@@ -18,6 +18,67 @@ const tvGenres: Genre[] = [{id:10759,name:"Action & Adventure"},{id:16,name:"Ani
 const languages = [{id:"en",name:"English"},{id:"hi",name:"Hindi"},{id:"ja",name:"Japanese"},{id:"ko",name:"Korean"},{id:"fr",name:"French"},{id:"es",name:"Spanish"},{id:"ta",name:"Tamil"},{id:"te",name:"Telugu"}];
 const defaultSaved: TmdbTitle[] = [];
 const readSaved = (): TmdbTitle[] => { try { const parsed = JSON.parse(localStorage.getItem("paradox-saved") || "[]"); return Array.isArray(parsed) ? parsed.filter((item): item is TmdbTitle => item && typeof item.id === "number" && (typeof item.title === "string" || typeof item.name === "string")) : defaultSaved; } catch { return defaultSaved; } };
+const SAVED_CLOUD_PREFIX = "paradox_saved_";
+
+function isValidSavedTitle(value: unknown): value is TmdbTitle {
+  if (!value || typeof value !== "object") return false;
+  const item = value as TmdbTitle;
+  return typeof item.id === "number" && (typeof item.title === "string" || typeof item.name === "string");
+}
+
+function savedCloudKey(item: TmdbTitle) {
+  return `${SAVED_CLOUD_PREFIX}${titleType(item)}_${item.id}`;
+}
+
+function compactSavedTitle(item: TmdbTitle): TmdbTitle {
+  return {
+    id: item.id,
+    media_type: titleType(item),
+    title: item.title,
+    name: item.name,
+    original_title: item.original_title,
+    original_name: item.original_name,
+    overview: item.overview,
+    poster_path: item.poster_path,
+    backdrop_path: item.backdrop_path,
+    vote_average: item.vote_average,
+    vote_count: item.vote_count,
+    release_date: item.release_date,
+    first_air_date: item.first_air_date,
+    genre_ids: item.genre_ids,
+    genres: item.genres,
+    original_language: item.original_language,
+  };
+}
+
+function cloudStorageCall<T>(invoke: (callback: (error: string | null, value?: T) => void) => unknown): Promise<T> {
+  return new Promise((resolve, reject) => {
+    try {
+      invoke((error, value) => {
+        if (error) reject(new Error(error));
+        else resolve(value as T);
+      });
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+async function readCloudSaved(storage: any): Promise<TmdbTitle[]> {
+  const keys = await cloudStorageCall<string[]>(callback => storage.getKeys(callback));
+  const savedKeys = (keys || []).filter(key => key.startsWith(SAVED_CLOUD_PREFIX));
+  const titles = await Promise.all(savedKeys.map(async key => {
+    try {
+      const raw = await cloudStorageCall<string>(callback => storage.getItem(key, callback));
+      if (!raw) return null;
+      const parsed: unknown = JSON.parse(raw);
+      return isValidSavedTitle(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }));
+  return titles.filter((item): item is TmdbTitle => item !== null);
+}
 
 const tgsAnimationCache = new Map<string, Promise<any>>();
 
@@ -94,7 +155,8 @@ function App() {
   const [discoverRating, setDiscoverRating] = useState("0");
   const [discoverSort, setDiscoverSort] = useState("popularity.desc");
   const [mood, setMood] = useState<Mood | null>(null);
-  const [saved, setSaved] = useState<TmdbTitle[]>(readSaved);
+  const [saved, setSaved] = useState<TmdbTitle[]>(() => (window as any).Telegram?.WebApp?.CloudStorage ? [] : readSaved());
+  const [savedLoaded, setSavedLoaded] = useState(false);
   const savedRef = useRef(saved);
   savedRef.current = saved;
   const [results, setResults] = useState<TmdbTitle[]>(demoTitles);
@@ -172,6 +234,33 @@ function App() {
       toastTimer.current = null;
       toastExitTimer.current = window.setTimeout(() => { setToast(""); toastExitTimer.current = null; }, 260);
     }, 2200);
+  }, []);
+  useEffect(() => {
+    let cancelled = false;
+    const storage = telegramWebApp?.CloudStorage;
+    if (!storage?.getKeys || !storage?.getItem) {
+      savedRef.current = readSaved();
+      setSaved(savedRef.current);
+      setSavedLoaded(true);
+      return;
+    }
+    void readCloudSaved(storage)
+      .then(items => {
+        if (cancelled) return;
+        savedRef.current = items;
+        setSaved(items);
+      })
+      .catch(error => {
+        console.error("[miniapp:watchlist] Unable to load Telegram CloudStorage:", error);
+        if (!cancelled) {
+          savedRef.current = [];
+          setSaved([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSavedLoaded(true);
+      });
+    return () => { cancelled = true; };
   }, []);
   useEffect(() => () => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -259,7 +348,6 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [page, searchOpen, query, media, mood, genre, year, language, rating, sort, load]);
 
-  useEffect(() => { localStorage.setItem("paradox-saved", JSON.stringify(saved)); }, [saved]);
   useEffect(() => {
     if (page === "saved") {
       setResults(saved);
@@ -299,11 +387,46 @@ function App() {
       userIdCopyTimer.current = window.setTimeout(() => { setUserIdCopied(false); userIdCopyTimer.current = null; }, 1300);
     } catch { /* Clipboard access may be unavailable in preview or an insecure context. */ }
   };
-  const toggleSaved = (item: TmdbTitle) => {
-    const wasSaved = saved.some(savedItem => savedItem.id === item.id);
-    setSaved(current => current.some(savedItem => savedItem.id === item.id) ? current.filter(savedItem => savedItem.id !== item.id) : [...current, item]);
-    triggerHaptic();
-    notify(wasSaved ? "Removed from watchlist" : "Added to watchlist");
+  const toggleSaved = async (item: TmdbTitle) => {
+    const current = savedRef.current;
+    const wasSaved = current.some(savedItem => savedItem.id === item.id && titleType(savedItem) === titleType(item));
+    const next = wasSaved
+      ? current.filter(savedItem => !(savedItem.id === item.id && titleType(savedItem) === titleType(item)))
+      : [...current, compactSavedTitle(item)];
+    savedRef.current = next;
+    setSaved(next);
+
+    try {
+      const storage = telegramWebApp?.CloudStorage;
+      if (storage?.setItem && storage?.removeItem) {
+        const key = savedCloudKey(item);
+        if (wasSaved) {
+          await cloudStorageCall<boolean>(callback => storage.removeItem(key, callback));
+        } else {
+          const value = JSON.stringify(compactSavedTitle(item));
+          if (value.length > 4096) throw new Error("Saved title exceeds Telegram CloudStorage's value limit.");
+          const stored = await cloudStorageCall<boolean>(callback => storage.setItem(key, value, callback));
+          if (!stored) throw new Error("Telegram CloudStorage did not confirm the save.");
+        }
+      } else {
+        localStorage.setItem("paradox-saved", JSON.stringify(next));
+      }
+      triggerHaptic();
+      notify(wasSaved ? "Removed from watchlist" : "Added to watchlist");
+    } catch (error) {
+      console.error("[miniapp:watchlist] CloudStorage update failed:", error);
+      notify("Couldn't update watchlist");
+      if (telegramWebApp?.CloudStorage?.getKeys && telegramWebApp?.CloudStorage?.getItem) {
+        try {
+          const latest = await readCloudSaved(telegramWebApp.CloudStorage);
+          savedRef.current = latest;
+          setSaved(latest);
+        } catch { /* Keep the current in-memory list if Telegram storage is temporarily unavailable. */ }
+      } else {
+        savedRef.current = current;
+        setSaved(current);
+      }
+    }
   };
   useEffect(() => {
     if (page === "settings") window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
@@ -509,7 +632,7 @@ function App() {
     {error && error.toLowerCase().includes("not configured") && <div className="setup-note"><Sparkles size={16}/><div><strong>Preview mode</strong><p>Showing sample titles. Add your TMDB API Read Access Token in Vercel to enable live search, trending and personalized discovery.</p></div></div>}
     {error && !error.toLowerCase().includes("not configured") && <div className="error-note">{error} <button onClick={()=>void load(1,page)}>Try again</button></div>}
 
-    {loading ? <div className="poster-grid skeleton-grid" aria-label="Loading titles">{Array.from({length:8},(_,i)=><div className="skeleton-card" key={i}><div className="skeleton-poster shimmer"/><div className="skeleton-line shimmer"/><div className="skeleton-line short shimmer"/></div>)}</div> :
+    {loading || (page === "saved" && !searchOpen && !savedLoaded) ? <div className="poster-grid skeleton-grid" aria-label="Loading titles">{Array.from({length:8},(_,i)=><div className="skeleton-card" key={i}><div className="skeleton-poster shimmer"/><div className="skeleton-line shimmer"/><div className="skeleton-line short shimmer"/></div>)}</div> :
       visibleResults.length ? <div className="poster-grid">{visibleResults.map(item=><article className="title-card" key={item.id} onClick={()=>setSelected(item)}>
         <div className="poster-wrap">{posterUrl(item.poster_path)?<img src={posterUrl(item.poster_path)} alt={titleName(item)} loading="lazy" decoding="async"/>:<div className="poster-placeholder"><Film size={30}/></div>}<span className="rating"><Star size={11} fill="currentColor"/> {Number(item.vote_average||0).toFixed(1)}</span><button className={saved.some(savedItem => savedItem.id === item.id)?"save-button saved":"save-button"} aria-label={saved.some(savedItem => savedItem.id === item.id)?"Remove from watchlist":"Save title"} onClick={e=>{e.stopPropagation();toggleSaved(item);}}><Bookmark size={15} fill={saved.some(savedItem => savedItem.id === item.id)?"currentColor":"none"}/></button></div>
         <span className="card-meta">{titleYear(item)||"—"} <span>·</span> {titleType(item)==="movie"?"Movie":"Series"}</span><h4>{titleName(item)}</h4><span className="card-genres">{genreNames(item,genres).join(" · ")||item.original_language?.toUpperCase()}</span>
