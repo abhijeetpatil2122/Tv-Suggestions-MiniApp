@@ -147,6 +147,7 @@ function App() {
   const activeMedia = page === "discover" ? discoverMedia : media;
   const genres = activeMedia === "tv" ? tvGenres : movieGenres;
   const visibleResults = useMemo(() => {
+    if (searchOpen && !query.trim()) return [];
     const resultMedia = searchOpen ? page === "discover" ? discoverMedia : media : page === "discover" ? discoverMedia : page === "saved" ? "all" : media;
     const resultGenre = searchOpen || page === "saved" ? "all" : page === "discover" ? discoverGenre : genre;
     const resultYear = searchOpen || page === "saved" ? "" : page === "discover" ? discoverYear : year;
@@ -159,7 +160,7 @@ function App() {
       .filter(item => !resultYear || titleYear(item) === resultYear)
       .filter(item => !resultLanguage || item.original_language === resultLanguage)
       .filter(item => Number(item.vote_average || 0) >= Number(resultRating));
-  }, [results, page, searchOpen, media, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating]);
+  }, [results, page, searchOpen, query, media, genre, year, language, rating, discoverMedia, discoverGenre, discoverYear, discoverLanguage, discoverRating]);
 
   const notify = useCallback((message: string) => {
     setToast(message);
