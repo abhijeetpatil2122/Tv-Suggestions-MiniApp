@@ -2300,3 +2300,63 @@ button, a, input, select, textarea, label, [role="button"], .title-card {
 .dock-search.active {
   color: var(--tg-theme-button-color) !important;
 }
+
+
+/* Search mode artwork and idle state: keep both TGS stickers on the page canvas. */
+.search-welcome {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.search-animation,
+.searching-animation {
+  background:transparent!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+}
+.search-animation svg,
+.searching-animation svg {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+  background:transparent!important;
+  filter:none!important;
+}
+.search-idle-state {
+  padding:18px 10px 28px!important;
+  margin:0!important;
+  gap:3px!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:var(--tg-theme-hint-color)!important;
+}
+.search-idle-state h3 {
+  margin:6px 0 3px!important;
+  color:var(--tg-theme-text-color)!important;
+}
+.search-idle-state p {
+  margin:0!important;
+  color:var(--tg-theme-hint-color)!important;
+}
+.searching-animation {
+  width:138px!important;
+  height:138px!important;
+  margin:0 auto 4px!important;
+}
+
+/* Search back control matches the Search trigger's full 66px circle. */
+.dock-search-back {
+  height:66px!important;
+}
+.dock-search-back.visible {
+  flex-basis:66px!important;
+  width:66px!important;
+}
+@media(max-width:380px) {
+  .dock-search-back { height:60px!important; }
+  .dock-search-back.visible {
+    flex-basis:60px!important;
+    width:60px!important;
+  }
+}
